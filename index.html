@@ -23,6 +23,7 @@ kbd{font:700 13px/1 inherit;font-family:inherit;border:1.5px solid currentColor;
 #goal b,#day,#when,#vit>div,#bag{transition:opacity .6s}.calm #goal b,.calm #day,.calm #when,.calm #vit>div:not(.low),.calm #bag{opacity:0}.calm #tr{opacity:.25}@media(pointer:coarse){.calm #bag{opacity:.3}}
 #lay{touch-action:none}#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;opacity:.8;border-radius:50%;background:#fff;box-shadow:0 0 3px #000}
 #act{position:absolute;right:14px;bottom:92px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}#act button{font-size:15px;min-height:38px;padding:0 13px;background:#2a211ccc;color:#fff}#act button.go{background:var(--ember)}@media(pointer:coarse){#act button{min-height:50px;padding:0 18px}}
+#pick{display:none}.many #pick{display:flex;flex-direction:column;gap:4px;align-items:flex-end}.many #take{display:none}#act #pick button{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 10px;font-size:14px;background:#2a211ca8;border:2px solid transparent}#act #pick button.on{background:#2a211ce6;border-color:#ffd28a}#pick svg{width:26px;height:26px}#pick small{color:#fff;text-shadow:0 1px 4px #000;font-size:13px}@media(pointer:coarse){#act #pick button{min-height:42px}body:not(.pad) #pick small{display:none}}@media(max-height:460px){#act #pick button{min-height:38px}}
 #say{max-width:100%;background:#2a211cb8;color:#fff;padding:7px 11px;border-radius:9px;font-size:15px;line-height:1.35;transition:opacity .4s}
 #bag{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;max-width:calc(100% - 12px)}
 #bar{display:flex;gap:4px;padding:5px;border-radius:12px;background:#2a211ccc}
@@ -89,7 +90,7 @@ body.pad button kbd{display:inline-block}body.pad kbd[data-p]{font-size:0}body.p
  <div id="dot"></div>
  <div id="side"><div id="tr"><button id="sit" aria-label="Sit down or stand up"><svg viewBox="0 0 24 24"><path d="M9 5.2v.1M9 9v7h6l3 5M9 12h5"/><circle cx="9" cy="5" r="1.8"/></svg></button><button id="maps" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button id="stop" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   <div id="say" role="status" style="opacity:0"></div><div id="feed" aria-live="polite"></div></div>
- <div id="act"><div id="hits" hidden><i></i></div><button id="take" hidden></button><button id="lay" class="go" hidden></button></div>
+ <div id="act"><div id="hits" hidden><i></i></div><div id="pick"></div><button id="take" hidden></button><button id="lay" class="go" hidden></button></div>
  <div id="bag"><div id="bar" role="toolbar" aria-label="Hotbar"></div><button id="ideas" class="go"><kbd data-p="Y">Q</kbd>Craft</button></div>
 </div>
 <div id="quick" hidden role="listbox" aria-label="Choose an item"><b id="qn"></b><div id="qrow"></div><small id="qh"></small><div class="row"><button id="qd1">Drop one</button><button id="qda">Drop all</button><button id="qx">Close</button></div></div>
