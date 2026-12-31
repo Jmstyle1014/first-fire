@@ -3,6 +3,7 @@
 **Goal:** a survival game for people who like crafting and science: wake on an island 3,000 years from now and rebuild, starting with fire.
 
 ## Files
+- `woman.js`, `man.js`: the player's body (also how friends see each other). One file holds every hairstyle and outfit in white; `dress` in `game.js` picks the parts and paints them in the chosen colours. Each also holds the close-up hand you see in front of you. Made by `art/you.py` (`python art/you.py woman`, then `python art/you.py man`).
 - `iola.js`, `josiah.js`: their bodies, movements and stone shells. Made by the scripts in `art/`, never edited by hand.
 - `art/figure.py`: the shared Blender toolkit (sculpting, skeleton, posing, stone statue, writing files). `art/iola.py` and `art/josiah.py`: one small file per person. Setup: `pip install bpy scikit-image scipy`; run `python art/iola.py`, a few seconds. The `.blend` files are for looking at in Blender; changes made in them by hand do not reach the game.
 - `index.html` – open this to play. Page layout, buttons, colours.
@@ -71,7 +72,7 @@
 - Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
 - The boat arrives: who is on it, and what do they know about the ash? (next chapter)
 - Wake the other three sleepers, each with a skill.
-- Blender: Josiah runs smoothly on the Retroid (checked by the player). Iola is done too. Next candidates: the player's own character and friends in multiplayer, then trees. Save points: `02f48c3` old Josiah, `2c60d86` old Iola.
+- Blender: Josiah runs smoothly on the Retroid (checked by the player). Iola is done too. The player's character is done too, with a Female / Male choice (`G.me.body`; old saves start as Female). Next candidate: trees. Save points: `02f48c3` old Josiah, `2c60d86` old Iola, `d88e9c3` old player character.
 - Clay pots, garden.
 - Playing together, later: guests help with Iola's story, two in one canoe, waving and short messages.
 

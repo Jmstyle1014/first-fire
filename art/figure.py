@@ -1,5 +1,5 @@
 # Shared toolkit for the people of First Fire: sculpting, skeleton, posing, and writing files with Blender.
-# josiah.py and iola.py use it. Directions: x = their left, y = up, z = forwards. 1 = one metre.
+# josiah.py, iola.py and you.py use it. Directions: x = their left, y = up, z = forwards. 1 = one metre.
 import bpy, numpy as np, json, base64, os, sys
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
@@ -94,13 +94,18 @@ def eyes(iris,lash,lid,brow,at=(.034,1.6185,.0745),size=.0205,browf=None):
         f=lambda P,q=q:(browf or BROW)(P,q)
         V,T=sculpt(f,[min(q*.085,q*.005),1.64,.06],[max(q*.085,q*.005),1.71,.14],.003);V,T=thin('brow',V,T,260);PARTS.append(dict(name='brow',V=V,N=normals(f,V),T=T,K=np.tile(rgb(brow),(len(V),1)),bone='head'))
 
-def shade():
+def shade(sees=None):                                # sees(p): which parts can throw a shadow on p (clothes that are not worn together must not)
     # soft shadows in the folds, painted into the colours ----------
     global off,DIR
     allV=np.concatenate([p['V'] for p in PARTS]);off=np.cumsum([0]+[len(p['V']) for p in PARTS]);allT=np.concatenate([p['T']+o for p,o in zip(PARTS,off)]);tree=BVHTree.FromPolygons([Vector(v) for v in allV],allT.tolist())
     rs=np.random.RandomState(4);DIR=rs.normal(size=(56,3));DIR/=np.linalg.norm(DIR,axis=1,keepdims=True)
+    trees={}
     for p in PARTS:
         if p['name'] in('eye','glint'):continue
+        if sees:
+            who=[i for i,q in enumerate(PARTS) if sees(p,q)];key=tuple(who)
+            if key not in trees:o=np.cumsum([0]+[len(PARTS[i]['V']) for i in who]);trees[key]=BVHTree.FromPolygons([Vector(v) for i in who for v in PARTS[i]['V']],np.concatenate([PARTS[i]['T']+a for i,a in zip(who,o)]).tolist())
+            tree=trees[key]
         for i,(v,n) in enumerate(zip(p['V'],p['N'])):
             D=DIR*np.sign(DIR@n)[:,None];w=D@n;o=Vector(v+n*.004);hit=A([1-h/.22 if (h:=tree.ray_cast(o,Vector(d),.22)[3]) else 0 for d in D]);p['K'][i]*=1-.62*(w*hit).sum()/w.sum()
 
@@ -114,7 +119,7 @@ def build(name,ALLOW,STIFF,hook=None):
     for b in('lids','prop'):ad.edit_bones[b].use_deform=False
     bpy.ops.object.mode_set(mode='OBJECT')
     def link(p):
-        me=bpy.data.meshes.new(p['name']);me.from_pydata(B(p['V']).tolist(),[],p['T'].tolist());at=me.color_attributes.new('Col','FLOAT_COLOR','POINT');lin=np.where(p['K']<.04045,p['K']/12.92,((p['K']+.055)/1.055)**2.4)
+        me=bpy.data.meshes.new(p['name']);me.from_pydata(B(p['V']).tolist(),[],p['T'].tolist());at=me.color_attributes.new('Col','FLOAT_COLOR','POINT');k=np.clip(p['K']*p.get('tint',1),0,1);lin=np.where(k<.04045,k/12.92,((k+.055)/1.055)**2.4)
         at.data.foreach_set('color',np.concatenate([lin,np.ones((len(lin),1))],1).ravel());me.shade_smooth();o=bpy.data.objects.new(p['name'],me);bpy.context.collection.objects.link(o);p['o']=o
         m=bpy.data.materials.get('paint')
         if not m:
@@ -237,7 +242,7 @@ def statue(o,n=2300,grow=.013):
     print('stone',len(S),'points',len(Q),'triangles',np.bincount(part_));c=np.clip(rgb('#968e87')*A(K)[:,None],0,1);Q=Q[np.argsort(part_,kind='stable')]
     return dict(v=b64(np.round(S*16000).astype('<i2')),n=b64(np.round(Nn*127).astype('i1')),c=b64(np.round(c*255).astype('u1')),t=b64(Q.astype('<u2')),parts=np.bincount(part_,minlength=3).tolist())
 b64=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
-def finish(file,CLIPS,stone=None):
+def finish(file,CLIPS,stone=None,extra=None):
     OUT={}
     rest={b:rig.data.bones[b].matrix_local.to_3x3() for b in BONES};scene=bpy.context.scene;scene.render.fps=30;rig.animation_data_create()
     for pb in rig.pose.bones:pb.rotation_mode='QUATERNION'
@@ -248,6 +253,6 @@ def finish(file,CLIPS,stone=None):
         if os.path.exists(os.path.join(HERE,x)):os.remove(os.path.join(HERE,x))
     V=np.concatenate([p['V'] for p in PARTS]);N=np.concatenate([p['N'] for p in PARTS]);K=np.concatenate([p['K'] for p in PARTS]);W=np.concatenate([p['W'] for p in PARTS]);T=np.concatenate([p['T']+o for p,o in zip(PARTS,off)])
     ix=np.argsort(-W,1)[:,:4];w=np.round(np.take_along_axis(W,ix,1)*255).astype(int);w[:,0]+=255-w.sum(1)
-    more=dict(stone=statue(stone)) if stone else {}
+    more=dict(stone=statue(stone)) if stone else {};more.update(extra or {})
     data=dict(**more,bones=[[b,BONES.index(PAR[b]) if PAR[b] else -1,*np.round(J[b],4).tolist()] for b in BONES],v=b64(np.round(V*16000).astype('<i2')),n=b64(np.round(N*127).astype('i1')),c=b64(np.round(np.clip(K,0,1)*255).astype('u1')),si=b64(ix.astype('u1')),sw=b64(w.astype('u1')),t=b64(T.astype('<u2')),clips={k:dict(d=o['d'],n=o['n'],l=o['l'],q=b64(np.round(o['Q']*32000).astype('<i2')),p=b64(np.round(o['P']*8000).astype('<i2'))) for k,o in OUT.items()})
-    open(os.path.join(HERE,'..',file+'.js'),'w').write('// '+file.title()+': body, skeleton and movements. Made in Blender by art/'+file+'.py, do not edit by hand.\nwindow.'+file.upper()+'='+json.dumps(data,separators=(',',':'))+';\n');print('total',len(V),'points',len(T),'triangles')
+    open(os.path.join(HERE,'..',file+'.js'),'w').write('// '+file.title()+': body, skeleton and movements. Made in Blender by art/'+os.path.basename(sys.argv[0])+', do not edit by hand.\nwindow.'+file.upper()+'='+json.dumps(data,separators=(',',':'))+';\n');print('total',len(V),'points',len(T),'triangles')
