@@ -26,6 +26,8 @@
 - Greenery shaped after real photos: feathered palms, leafy trees and bushes, red ixora, sago palms, beach vines (my addition) and one great round tree. Trunks did not move, so old saves still fit. Fewer leaves on touch devices.
 - Fishing: shell hook + rod (workbench) + bait (cut-up crab or ballyhoo). Cast from the shore, strike when the float goes under, then hold to pull and let go when the line is tight. Which fish bite depends on time of day, bait and light. Parrotfish are always released (St Vincent banned catching them in 2019). Roast jackfish + roast breadfruit + leaf = the national dish.
 - Slingshot: two arms, handle and cord (workbench), plus pebbles (one stone alone in the grid makes 6). Hold F (X on a controller, or the on-screen button) to pull, let go to shoot. Dots turn gold on a fruit, red on an animal, and it refuses to shoot animals. Coconuts and breadfruit grow back each morning.
+- Canoe: a canoe log (6 logs in two rows, rope above the middle) is placed on sand near the sea, then built in stages at the log: shape with the axe (6), burn with a lit torch, scrape with a sharp flake (5), open with steam (3 stones, sea water, burning campfire), seal with breadfruit sap (flake at a breadfruit tree plus a shell). Paddle: 2 sticks above a log. `G.boat` = place, direction, stage; `G.aboard` = sitting in it. Forward paddles towards where you look, left/right turns, run is faster. Get out near a beach, or slip into the water to dive. Swimmers must stay within 14 m of the canoe in the strong current.
+- Small island (`CAY`) added to the height map after all placement code, so old saves keep their layout. Sea grapes grow there and three stone brown noddies sit on the rocks. Freed noddies circle by day over the place where big fish feed (`shoalAt`, a new place each day). Mahi mahi and blackfin tuna only bite in deep water, best under the birds.
 - Web version: github.com repository `first-fire`, with a Full screen button, home-screen icon and offline play (`sw.js`, `manifest.webmanifest`).
 - Diving: walk into deep water to swim. Look down + forward dives; look up, hold Space (B on a controller) or let go to rise. About 38 seconds of breath, double after a sea moss drink. Running out costs health but never ends the game.
 - Sea finds: sea moss (roast to gel; drink, longer-lasting wraps), sea lettuce (eat, fish broth), sargassum (burn to soda ash; soap), conch shell (horn that calls Iola). Reef life: robin, jacks, ballyhoo, parrotfish, lionfish, urchins (sting, never harmed), a hawksbill turtle.
@@ -44,8 +46,8 @@
   1. DONE: fishing rod from the shore, with seven real fish.
   2. DONE: swimming and diving, sea moss and other sea finds.
   3. DONE: slingshot, for knocking down coconuts and breadfruit (never for animals).
-  4. Next: a boat you build yourself, to go further from shore.
-- Chapter 1 wildlife still to add: fireflies, termite nests, whistling tree frogs.
+  4. DONE: dugout canoe, a small island, brown noddies and two open-sea fish.
+- Next in chapter 1, wildlife still to add: fireflies, termite nests, whistling tree frogs.
 - Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
 - The boat arrives: who is on it, and what do they know about the ash? (next chapter)
 - Wake the other four sleepers, each with a skill.
