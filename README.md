@@ -4,7 +4,7 @@ A first-person survival and crafting game about science, set on St Vincent in th
 
 Runs in a web browser with touch, keyboard and mouse, or a controller. On Android, open the browser menu and choose "Add to Home screen" to play it full screen like an app.
 
-Up to four people can share an island: choose "Play together", then "Get a code", and send the code or link to people you know. The free PeerJS service introduces the devices to each other, and players' devices then connect directly, so they can see each other's internet address.
+Up to four people can share an island: choose "Play together", then "Get a code", and send the code or link to people you know. The free PeerJS service introduces the devices to each other, and players' devices then connect directly, so they can see each other's internet address. If a direct connection is blocked, messages go through a free public relay, encrypted between the players.
 
 - `index.html` – the page, menus and styling
 - `game.js` – the island, the player and everything that happens
