@@ -9,6 +9,7 @@
 - `game.js` – the island, player, day and night, building, water, food, saving. Settings are at the top.
 - `world.js` – shape of the real coastline. Do not edit by hand.
 - `three.min.js` – the 3D drawing library.
+- `party.js` – carries messages between players. `peerjs.min.js` – the library it uses to connect browsers.
 
 ## What works
 - Gather, craft in a grid, chop, mine, make fire before the first night.
@@ -31,6 +32,14 @@
 - Fireflies: three old mossy logs in the grass (`glades`) with stone beetles. A warm wrap wakes them; by day they hide under the bark, by night they fly. With a lantern or burning torch you can `Answer the flashes`: count, then flash the same number back, three times (`TALK`, mode `talk`). Then fireflies follow you until dawn (`G.glow`): a light that needs no hand and draws ballyhoo when fishing, but gives no warmth. All lights are one set of glowing dots (`flyPts`). A log hides if you build on it.
 - Whistling frogs: four dasheen patches (`patches`), each with a stone frog on the tallest leaf. A warm wrap wakes it. Once one is awake, every night a singer whistles from a new hidden place (`singerSpot`). `whistle()` plays in the left or right ear and louder when close; rings show where it is, so it also works without sound. Running nearby makes it go quiet for 5 seconds. Finding it heals a little, once a night. Awake frogs eat insects, so each dasheen leaf picked gives two. Dasheen raw hurts; roast it, then mix with roast crab and boiled water for callaloo soup.
 - Bumpy surfaces (`BUMP`, `relief()`): small pictures drawn by code when the game loads tell the light which way each spot leans, so sand, grass, boulders and bark look rough while the shapes stay simple. Boulders have their own paint (`stoneMat`) with moss on top; bark is found by colour (brown = trunk, green = leaf). Ground bumps fade with distance. Nothing moved, so old saves fit.
+- Deep grass (`meadow`): a patch of tall grass travels with the player, so you always walk through it. It bends away from your legs and stays out of floors.
+- Drop items: G (Shift+G the whole stack), or drag out of the crafting window. Storage chest: 7 logs at a workbench, 24 spaces.
+- Quick switch: hold R, or L1/R1, or press long on a hotbar place. Time stops while it is open.
+- Menu (`#pause`): Esc, P, Start or the top-right button. Three save files; file 1 uses the old storage names. Losing the window also pauses.
+- Your character (`LOOKS`, `G.me`): name, skin, hair, clothes. Colours your hands; friends see the whole figure.
+- Map: M, Select or the map button. `G.chart` holds the squares you have seen. Eight hidden finds (`relicParts`) with a small story each.
+- Clear screen (`hudStep`): after a moment of walking, goal, bars and hotbar fade. They return when you stop, something changes or a bar is low. Messages sit top right, actions bottom right.
+- Play together (`party.js` and the "playing together" part of `game.js`): one player shares their island with a five-letter code, three friends can join. Only changes are sent. The host keeps the time, the days and Iola. A guest keeps a backpack for each island, and their own save files are untouched. Guests cannot wake sleepers or do Iola's story steps. When one player sleeps, morning comes for all.
 - Web version: github.com repository `first-fire`, with a Full screen button, home-screen icon and offline play (`sw.js`, `manifest.webmanifest`).
 - Diving: walk into deep water to swim. Look down + forward dives; look up, hold Space (B on a controller) or let go to rise. About 38 seconds of breath, double after a sea moss drink. Running out costs health but never ends the game.
 - Sea finds: sea moss (roast to gel; drink, longer-lasting wraps), sea lettuce (eat, fish broth), sargassum (burn to soda ash; soap), conch shell (horn that calls Iola). Reef life: robin, jacks, ballyhoo, parrotfish, lionfish, urchins (sting, never harmed), a hawksbill turtle.
@@ -39,6 +48,7 @@
 - Saves in this browser every few seconds. Collapsing wakes you the next day with everything kept.
 
 ## Not done or not checked
+- Playing together was tested between two browsers on one computer with a local copy of the connecting service, not yet over the real internet between two homes. Some networks block direct connections. The claude.ai page cannot connect; use the GitHub page.
 - Not tested on a real phone. Balance (how fast thirst and hunger fall) needs a real player.
 - One floor height per house; no stairs or upper floors.
 - Collapsing on day 1 before fire skips to morning.
@@ -57,7 +67,8 @@
 - Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
 - The boat arrives: who is on it, and what do they know about the ash? (next chapter)
 - Wake the other four sleepers, each with a skill.
-- Storage chest, clay pots, fishing, garden.
+- Clay pots, garden.
+- Playing together, later: guests help with Iola's story, two in one canoe, waving and short messages.
 
 ## Save points
 - `first-fire-v1` – before grid crafting. `first-fire-v2` – before building, water and food. `first-fire-v3` – before Iola. `first-fire-v4` – before the listening station. `first-fire-v5` – before lizards. `first-fire-v6` – before jackspana. `first-fire-v7` – before the sunset and controller. `first-fire-v8` – before the greenery. `first-fire-v9` – before fishing. `first-fire-v10` – before diving. `first-fire-v11` – before the slingshot. After that, GitHub keeps the history.
