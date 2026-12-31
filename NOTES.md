@@ -1,0 +1,58 @@
+# First Fire
+
+**Goal:** a survival game for people who like crafting and science: wake on an island 3,000 years from now and rebuild, starting with fire.
+
+## Files
+- `index.html` – open this to play. Page layout, buttons, colours.
+- `ideas.js` – items, recipes, food values, cooking and tool life. Easiest file to change.
+- `craft.js` – backpack, crafting grid, recipe book, tool wear.
+- `game.js` – the island, player, day and night, building, water, food, saving. Settings are at the top.
+- `world.js` – shape of the real coastline. Do not edit by hand.
+- `three.min.js` – the 3D drawing library.
+
+## What works
+- Gather, craft in a grid, chop, mine, make fire before the first night.
+- Building: floor, wall, window wall, door, roof, bed. Pieces snap to a grid. Hold the axe and press E to take a piece back.
+- Water: spring (raw, 3 in 10 chance of illness), boiled water (safe), sea water (makes you thirstier, boil it for salt).
+- Food: coconut flesh, roast crab, roast breadfruit, island feast.
+- Axe and pick last 40 hits. Craft with a sharp flake to sharpen.
+- First sleeper: study, 3 warm wraps, coconut oil, 2 torches (or a campfire) close by, then a breathing mini-game. Give her boiled water and food. Iola then lives at your camp, tells her story, brings a gift each morning and replants up to 10 trees a day.
+- The listening station: rope and grappling hook, Iola walks with you (`Set off with Iola`), climbing mini-game (hands, grip, gusts, two ledges), the recorder drum (find 3 strange marks), signal fire (3 logs plus a burning torch or bow drill), and an answer from a boat.
+- Lizards (colours from real St Vincent photos): 4 ground lizards and 9 tree lizards, frozen in ash. A warm wrap frees one. Freed ground lizards can lead you to fruit or healing plants. Morning dew frees two tree lizards a day.
+- Jackspana (red paper wasps, coloured from a real photo): 3 frozen nests and 4 empty ones on trees. A warm wrap frees them. They sting if you run nearby or chop their tree; walking slowly or holding a torch is safe. Aloe gel cures stings. While any nest is awake, thyme and aloe give double and empty nests return each morning.
+- Nest paper: paper tinder, and a paper lantern (light only, no warmth, safe on wooden floors).
+- Sunset sky matched to real St Vincent photos (orange near the sun, dark clouds with gold edges, sunrays, golden path on the sea). Same look at sunrise.
+- Game controllers (Retroid, Xbox, Bluetooth pads): sticks walk and look, A use/chop, X place, Y craft, B back, L1/R1 choose item, Select hint. Each button just presses the matching key.
+- Greenery shaped after real photos: feathered palms, leafy trees and bushes, red ixora, sago palms, beach vines (my addition) and one great round tree. Trunks did not move, so old saves still fit. Fewer leaves on touch devices.
+- Fishing: shell hook + rod (workbench) + bait (cut-up crab or ballyhoo). Cast from the shore, strike when the float goes under, then hold to pull and let go when the line is tight. Which fish bite depends on time of day, bait and light. Parrotfish are always released (St Vincent banned catching them in 2019). Roast jackfish + roast breadfruit + leaf = the national dish.
+- Slingshot: two arms, handle and cord (workbench), plus pebbles (one stone alone in the grid makes 6). Hold F (X on a controller, or the on-screen button) to pull, let go to shoot. Dots turn gold on a fruit, red on an animal, and it refuses to shoot animals. Coconuts and breadfruit grow back each morning.
+- Web version: github.com repository `first-fire`, with a Full screen button, home-screen icon and offline play (`sw.js`, `manifest.webmanifest`).
+- Diving: walk into deep water to swim. Look down + forward dives; look up, hold Space (B on a controller) or let go to rise. About 38 seconds of breath, double after a sea moss drink. Running out costs health but never ends the game.
+- Sea finds: sea moss (roast to gel; drink, longer-lasting wraps), sea lettuce (eat, fish broth), sargassum (burn to soda ash; soap), conch shell (horn that calls Iola). Reef life: robin, jacks, ballyhoo, parrotfish, lionfish, urchins (sting, never harmed), a hawksbill turtle.
+- Healing plants: broad-leaf thyme makes a tonic (health, and no night cold for 150 seconds), aloe makes gel (health). Game remedies, not medical advice.
+- Days and nights repeat. Sticks, stones, crabs and fruit return each morning. Trees only grow back once Iola is awake.
+- Saves in this browser every few seconds. Collapsing wakes you the next day with everything kept.
+
+## Not done or not checked
+- Not tested on a real phone. Balance (how fast thirst and hunger fall) needs a real player.
+- One floor height per house; no stairs or upper floors.
+- Collapsing on day 1 before fire skips to morning.
+
+## Next ideas
+- RULE: finish chapter 1 fully before starting chapter 2 (the mountain).
+- Chapter 1, the sea, in small steps:
+  1. DONE: fishing rod from the shore, with seven real fish.
+  2. DONE: swimming and diving, sea moss and other sea finds.
+  3. DONE: slingshot, for knocking down coconuts and breadfruit (never for animals).
+  4. Next: a boat you build yourself, to go further from shore.
+- Chapter 1 wildlife still to add: fireflies, termite nests, whistling tree frogs.
+- Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
+- The boat arrives: who is on it, and what do they know about the ash? (next chapter)
+- Wake the other four sleepers, each with a skill.
+- Storage chest, clay pots, fishing, garden.
+
+## Save points
+- `first-fire-v1` – before grid crafting. `first-fire-v2` – before building, water and food. `first-fire-v3` – before Iola. `first-fire-v4` – before the listening station. `first-fire-v5` – before lizards. `first-fire-v6` – before jackspana. `first-fire-v7` – before the sunset and controller. `first-fire-v8` – before the greenery. `first-fire-v9` – before fishing. `first-fire-v10` – before diving. `first-fire-v11` – before the slingshot. After that, GitHub keeps the history.
+
+## Story so far (original)
+Three thousand years ago cold ash fell from a clear sky and put everyone to sleep. It did not come from the volcano. Iola, who listened to the mountain for a living, thinks it was meant to protect people. Her recorder on the ridge may say from what. The recorder showed total silence, then three even beats: a signal, made by a mind. The same three beats were scratched again only days ago. A signal fire on the tower was answered by three flashes from a boat.

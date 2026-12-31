@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>First Fire</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2a211c">
+<meta name="claude:search" content="A short first-person survival game about science. You wake on a black-sand beach under a volcano, gather materials, craft tools on a shaped grid, chop trees, place a workbench and campfire, and make fire before night. Then find spring water, cook food and build a shelter. Stylised 3D with a setting sun. Also: crafting game, fire-making, stone age, island survival.">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fbf6ec;--ink:#2a211c;--ember:#c8481a;--soft:#ece2d0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:light;overflow:hidden;background:#d99a6c;color:var(--ink);font:17px/1.45 "Familjen Grotesk",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:600 16px/1.1 "Familjen Grotesk",system-ui,sans-serif;color:var(--ink);background:var(--paper);border:0;border-radius:10px;min-height:46px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#fff}:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+.go{background:var(--ember);color:#fff}.go:hover{background:#a93a12}
+kbd{font:700 13px/1 inherit;font-family:inherit;border:1.5px solid currentColor;border-radius:5px;padding:2px 6px;margin-right:6px}
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+#goal{position:absolute;left:20px;top:16px;color:#fff;text-shadow:0 1px 5px #0009;width:min(290px,60vw)}
+#goal b{font-size:22px;line-height:1.15;display:block}
+#day{height:8px;border-radius:4px;background:#0005;margin-top:8px;overflow:hidden}#day i{display:block;height:100%;background:#ffc45c}
+#goal small{font-size:14px}
+#tr{position:absolute;right:16px;top:16px;display:flex;gap:8px}
+@media(max-width:620px){#full{display:none}}#lay{touch-action:none}#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 3px #000}
+#act{position:absolute;left:50%;top:58%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center}
+#say{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 32px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;text-align:center;transition:opacity .4s}
+#bag{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;max-width:calc(100% - 12px)}
+#bar{display:flex;gap:4px;padding:5px;border-radius:12px;background:#2a211ccc}
+.slot{position:relative;width:52px;height:52px;min-height:0;padding:0;border-radius:7px;background:#dccfb8;box-shadow:inset 0 2px 0 #b9a88b,inset 0 -2px 0 #f3ead9;display:grid;place-items:center;flex:none;touch-action:none}
+.slot:hover{background:#efe5d2}.slot svg{width:40px;height:40px;pointer-events:none}.slot em{position:absolute;right:4px;bottom:1px;font:700 15px/1.2 "Familjen Grotesk",system-ui,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:none}
+.slot u{position:absolute;left:4px;top:1px;font-size:13px;text-decoration:none;opacity:.65}.slot.sel{outline:3px solid var(--ember);outline-offset:-1px;background:#f7ecd6}
+.slot.big{width:72px;height:72px}.slot.big svg{width:56px;height:56px}.slot.ok{background:#ffdf9e;outline:3px solid #e39a2c}.slot.ghost svg{opacity:.3}
+#cursor{position:fixed;left:0;top:0;width:52px;height:52px;z-index:9;pointer-events:none}#cursor svg{width:48px;height:48px;filter:drop-shadow(0 4px 3px #0006)}#cursor em{position:absolute;right:0;bottom:0;font:700 16px/1 "Familjen Grotesk",sans-serif;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff}
+#feed{position:absolute;right:18px;bottom:96px;text-align:right;color:#fff;font-weight:600;text-shadow:0 1px 4px #000}#feed div{animation:up 2.2s forwards}@keyframes up{0%{opacity:0;transform:translateY(8px)}12%,70%{opacity:1;transform:none}100%{opacity:0}}
+#hits{width:120px;height:8px;border-radius:4px;background:#0006;overflow:hidden}#hits i{display:block;height:100%;background:#fff}
+.card{position:fixed;inset:0;margin:auto;width:min(620px,calc(100% - 24px));height:max-content;max-height:calc(100% - 24px);overflow:auto;background:var(--paper);border-radius:16px;padding:24px 28px}
+h1{font-size:clamp(38px,8vw,60px);line-height:1;margin:0 0 12px;letter-spacing:-.02em}h2{font-size:27px;line-height:1.1;margin:0 0 6px}h3{font-size:18px;margin:18px 0 4px}p{margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin:0 0 18px}
+#bench{width:min(800px,calc(100% - 20px));padding:18px 22px}.cols{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 26px}
+#make{display:flex;align-items:center;gap:14px;margin:8px 0;min-height:112px}#grid{display:grid;gap:4px}#make>svg{width:34px;flex:none}
+#pack,#belt{display:grid;grid-template-columns:repeat(8,auto);gap:4px;justify-content:start}#belt{margin-top:10px}
+#result{min-height:80px;background:var(--soft);border-radius:10px;padding:10px 14px;margin:0 0 12px;max-width:444px;font-size:16px}#result.yes{background:#f7d9b4}
+#book{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;align-content:start}#book button{display:grid;justify-items:center;gap:3px;padding:7px 3px;font-size:13px;background:var(--soft)}#book svg{width:36px;height:36px}#book .unk svg{filter:brightness(0);opacity:.3}#book .can{background:#ffdf9e}
+#benchtop{display:flex;justify-content:space-between;align-items:center;gap:10px}#benchtop h2{margin:0}.cols h3{margin:0 0 8px}
+#work{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));background:var(--paper);border-radius:16px;padding:16px 18px;text-align:center}
+.bar{height:20px;border-radius:10px;background:var(--soft);position:relative;overflow:hidden;margin:10px 0}.bar i{position:absolute;inset:0 auto 0 0;background:var(--ember)}.bar u{position:absolute;inset:0 25% 0 35%;background:#7fae5a}.bar.air i{width:5px;background:var(--ink);transform:translateX(-2px)}
+#work .row{justify-content:center;flex-wrap:nowrap}#work .row button{flex:1;min-height:60px;background:var(--soft)}
+#stick{position:fixed;width:110px;height:110px;border-radius:50%;background:#fff3;border:2px solid #fff8;pointer-events:none}#stick i{position:absolute;left:32px;top:32px;width:42px;height:42px;border-radius:50%;background:#fffc}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}#bench{padding:14px}}
+@media(max-width:620px){.slot{width:min(52px,calc((100vw - 56px)/8));height:min(52px,calc((100vw - 56px)/8))}.slot svg{width:80%;height:80%}#pack .slot,#belt .slot{width:calc((100vw - 78px)/8);height:calc((100vw - 78px)/8)}#grid .slot{width:52px;height:52px}#bag{flex-direction:column-reverse;gap:8px}#say{bottom:148px;font-size:15px}#feed{bottom:200px}.card{padding:20px 18px}#hud kbd{display:none}#tr button{padding:0 11px}#goal{left:14px;width:calc(100vw - 210px)}#goal b{font-size:18px}#result{min-height:96px}}
+@media(prefers-reduced-motion:reduce){#feed div{animation-timing-function:step-end}}
+@media(pointer:coarse){button kbd{display:none}}
+body.pad button kbd{display:inline-block}body.pad kbd[data-p]{font-size:0}body.pad kbd[data-p]::after{content:attr(data-p);font-size:13px}body.pad button:focus{outline:4px solid #ff8a2c;outline-offset:2px}
+@media(max-height:460px) and (min-width:700px){#bar .slot{width:44px;height:44px}#ideas{flex:none;white-space:nowrap;padding:0 14px}#hud button#ideas kbd{margin-right:6px}.card{padding:14px 20px}#start p{margin:6px 0}}
+.wear{position:absolute;left:6px;right:6px;bottom:4px;height:5px;border-radius:3px;background:#2a211c88;overflow:hidden;pointer-events:none}.wear i{display:block;height:100%;background:#7fae5a}
+#book h4{grid-column:1/-1;margin:4px 0 -2px;font-size:15px}#book{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}@media(min-width:801px){#book{max-height:430px;overflow-y:auto;align-content:start}}
+#vit{display:grid;gap:5px;margin-top:8px;width:min(150px,38vw)}#vit div{display:flex;align-items:center;gap:7px}#vit svg{width:18px;height:18px;flex:none;filter:drop-shadow(0 1px 2px #0008)}#vit span{flex:1;height:8px;border-radius:4px;background:#0006;overflow:hidden}#vit i{display:block;height:100%}#vit div[hidden]{display:none}#vit .low span{outline:2px solid #fff}
+#black{position:fixed;inset:0;background:#07080f;opacity:0;pointer-events:none;transition:opacity .9s;display:grid;place-content:center;color:#fff;font-size:30px;font-weight:700}
+#end .row{margin-top:6px}
+#wx{position:relative;height:130px;border-radius:10px;background:#1b1614;overflow:hidden;margin:10px 0}#wx svg{position:absolute;left:0;top:0;height:130px;width:3600px}#wx::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ember)}
+#wr{touch-action:none;user-select:none;-webkit-user-select:none}
+</style></head><body>
+<div id="hud" hidden>
+ <div id="goal"><b id="aim">Make fire before night</b><div id="day" role="progressbar" aria-label="Daylight left"><i></i></div><small id="when">Afternoon</small>
+ <div id="vit"><div id="v-health" role="img"><svg viewBox="0 0 20 20"><path d="M10 18 2 10a4.6 4.6 0 0 1 8-6 4.6 4.6 0 0 1 8 6z" fill="#ff6a55"/></svg><span><i style="background:#ff6a55"></i></span></div><div id="v-water" role="img"><svg viewBox="0 0 20 20"><path d="M10 1c5 7 6 9 6 12a6 6 0 0 1-12 0c0-3 1-5 6-12z" fill="#6cc4e8"/></svg><span><i style="background:#6cc4e8"></i></span></div><div id="v-food" role="img"><svg viewBox="0 0 20 20"><path d="M3 9h14c0 5-3 8-7 8s-7-3-7-8zm3-2q-2-3 0-5m4 5q-2-3 0-5m4 5q-2-3 0-5" fill="#f0b04a" stroke="#f0b04a"/></svg><span><i style="background:#f0b04a"></i></span></div><div id="v-air" role="img" hidden><svg viewBox="0 0 20 20"><circle cx="8" cy="12" r="6" fill="none" stroke="#e8fbff" stroke-width="2"/><circle cx="15" cy="5" r="3" fill="none" stroke="#e8fbff" stroke-width="2"/></svg><span><i style="background:#e8fbff"></i></span></div></div></div>
+ <div id="dot"></div>
+ <div id="tr"><button id="full" hidden>Full screen</button><button id="hint"><kbd data-p="Select">H</kbd>Think</button><button id="mute" aria-pressed="false">Sound on</button></div>
+ <div id="act"><div id="hits" hidden><i></i></div><button id="take" hidden></button><button id="lay" class="go" hidden></button></div>
+ <div id="feed" aria-live="polite"></div>
+ <div id="say" role="status" style="opacity:0"></div>
+ <div id="bag"><div id="bar" role="toolbar" aria-label="Hotbar"></div><button id="ideas" class="go"><kbd data-p="Y">Q</kbd>Craft</button></div>
+</div>
+<div id="stick" hidden><i></i></div>
+<div id="bench" class="card" hidden role="dialog" aria-labelledby="benchh">
+ <div id="benchtop"><h2 id="benchh">Crafting</h2><button id="back" class="go"><kbd data-p="B">Q</kbd>Close</button></div>
+ <div class="cols"><div><div id="make"><div id="grid"></div><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M2 9h17V2l13 10-13 10v-7H2z" fill="#a8977c"/></svg><div id="out"></div></div>
+ <p id="result" role="status"></p><div id="pack"></div><div id="belt"></div></div>
+ <div><h3 id="bookh">Recipes</h3><div id="book"></div></div></div>
+</div><div id="cursor"></div><div id="black" aria-hidden="true"></div>
+<div id="work" hidden><b id="wt"></b><div id="wx" hidden></div><div id="wb" class="bar"><u hidden></u><i></i></div><div id="wp" class="bar" style="height:8px" role="img" aria-label="How awake the sleeper is" hidden><i style="background:#c8481a"></i></div><div class="row" id="wr"></div></div>
+<div id="start" class="card"><h1>First Fire</h1>
+ <p>You wake on black sand, cracking out of a shell of volcanic ash. It feels like you slept for thousands of years. There are no roads, no boats and no lights.</p>
+ <p>The sun is going down. <b>Gather, craft tools, chop trees and build a fire before night.</b> After that: find water, find food, and build a home.</p>
+ <div class="keys" id="keys"></div>
+ <div class="row"><button id="play" class="go" disabled>Loading the island…</button><button id="full2" hidden>Full screen</button><button id="newgame" hidden>Start a new game</button></div></div>
+<div id="end" class="card" hidden><h2 id="et"></h2><div id="ex"></div><div class="row"><button id="again" class="go">Play again</button><button id="stay">Stay by the fire</button></div></div>
+<script src="three.min.js"></script><script src="world.js"></script><script src="ideas.js"></script><script src="craft.js"></script><script src="game.js"></script>
+</body></html>
