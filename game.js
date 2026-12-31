@@ -19,10 +19,15 @@ let SX=0,SZ=0;while(ground(SX,SZ)>1.5){SX-=.6;SZ-=.8}      // walk from the midd
 const VOLCANO=Math.atan2(-287,111);                          // the direction to face to see it
 
 // ---------- the game's memory (its "state") ----------
-const fresh=()=>({slots:Array(24).fill(null),sel:0,made:[],felled:[],benches:[],chests:[],torches:[],camp:null,build:[],beds:[],cook:[],did:{},lizards:[],wasps:[],nestGone:[],sting:0,warm:0,lungs:0,picked:[],loose:[],boat:null,aboard:0,noddies:[],flies:[],glow:0,frogs:[],sung:0,fish:{},top:0,wake:null,friend:null,day:1,hp:100,water:90,food:90,t:0,x:SX,z:SZ,yaw:VOLCANO-.12,pitch:.05,taken:[],lit:null,mode:'start'});
-let G=fresh(), remembered=[];
-try{const old={'stone+stone':'flake','grass+grass':'cord','flake+wood':'drill','cord+wood':'bow','bow+drill':'bowdrill','flake+grass':'tinder'};   // older notebooks used other names
- remembered=(JSON.parse(localStorage.getItem('first-fire-notebook'))||[]).map(k=>old[k]||k).filter(k=>RECIPES.some(r=>r.id===k))}catch{}
+// three save files. File 1 keeps the old names, so games saved before this still open
+const keyOf=(n,what='save')=>'first-fire-'+what+(n>1?'-'+n:'');
+let fileNo=1;try{fileNo=clamp(+localStorage.getItem('first-fire-slot')||1,1,3)}catch{}
+const readFile=n=>{try{const o=JSON.parse(localStorage.getItem(keyOf(n)));return o?.slots&&!(o.mode==='end'&&!o.lit)&&(o.taken.length||o.made.length||o.lit||o.build?.length||o.saved&&o.played>5)?o:null}catch{return null}};
+const notesOf=n=>{const old={'stone+stone':'flake','grass+grass':'cord','flake+wood':'drill','cord+wood':'bow','bow+drill':'bowdrill','flake+grass':'tinder'};   // older notebooks used other names
+ try{return(JSON.parse(localStorage.getItem(keyOf(n,'notebook')))||[]).map(k=>old[k]||k).filter(k=>RECIPES.some(r=>r.id===k))}catch{return[]}};
+const freshMe=()=>({name:'',skin:3,style:0,hair:0,outfit:1,cloth:1,trim:0});
+const fresh=()=>({slots:Array(24).fill(null),sel:0,made:[],felled:[],benches:[],chests:[],torches:[],camp:null,build:[],beds:[],cook:[],did:{},lizards:[],wasps:[],nestGone:[],sting:0,warm:0,lungs:0,picked:[],loose:[],boat:null,aboard:0,me:freshMe(),saved:0,played:0,noddies:[],flies:[],glow:0,frogs:[],sung:0,fish:{},top:0,wake:null,friend:null,day:1,hp:100,water:90,food:90,t:0,x:SX,z:SZ,yaw:VOLCANO-.12,pitch:.05,taken:[],lit:null,mode:'start'});
+let G=fresh();
 const has=Craft.count;
 
 // ---------- 3D set-up ----------
@@ -415,7 +420,8 @@ const thrown=new THREE.Group(),beacon=makeBeacon();function makeBeacon(){const T
 // the light that answers, far out at sea
 const reply=new THREE.Sprite(new THREE.SpriteMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#fff');q.addColorStop(.08,'#fff8dc');q.addColorStop(.2,'#ffd98066');q.addColorStop(1,'#ffb84000');g.fillStyle=q;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})(),color:'#fff3c8',transparent:true,depthWrite:false,opacity:0,blending:THREE.AdditiveBlending,fog:false}));reply.position.set(TOWER.x+TOWER.ux*690,40,TOWER.z+TOWER.uz*720);reply.scale.setScalar(120);near.add(reply);
 const boat=new THREE.Mesh(join([[blob(3.2,1,.05),'#2d2622',at(0,.2,0,0,0,0,2.2,.45,.8)],[cyl(.12,.16,9),'#2d2622',at(0,5,0)],[new THREE.ConeGeometry(3,7,3),'#d9cdb8',at(1.2,5.2,0,0,0,0,1,1,.08)]]),plain);boat.position.set(TOWER.x+TOWER.ux*715,.5,TOWER.z+TOWER.uz*715);boat.scale.setScalar(1.6);boat.rotation.y=TOWER.yaw;near.add(boat);
-const mitts=[-1,1].map(q=>{const m=new THREE.Mesh(soft([...bone([0,-.42,.12],[0,-.06,0],.055,.042,SKIN),egg(0,0,-.02,.05,.055,.05,SKIN),...[-.03,-.01,.01,.03].map(o=>egg(o*1.1,.012,-.062,.012,.02,.03,SKIN))]),plain);m.visible=false;cam.add(m);return m});
+const mittG=(SKIN,trim)=>soft([...bone([0,-.42,.12],[0,-.06,0],.055,.042,SKIN),...(trim?[[new THREE.TorusGeometry(.046,.012,8,16),trim,at(0,-.1,.015,1.25)]]:[]),egg(0,0,-.02,.05,.055,.05,SKIN),...[-.03,-.01,.01,.03].map(o=>egg(o*1.1,.012,-.062,.012,.02,.03,SKIN))]);
+const mitts=[-1,1].map(q=>{const m=new THREE.Mesh(mittG(SKIN),plain);m.visible=false;cam.add(m);return m});
 
 // ---------- lizards and healing plants ----------
 const lf=(x,y,z,rx,ry,w,l,c)=>[new THREE.SphereGeometry(1,7,5).translate(0,0,1),c,at(x,y,z,rx,ry,0,w,.012,l)];
@@ -812,7 +818,16 @@ const knock=f=>{G.picked.push(f.id);f.t.dir=Math.atan2(f.t.x-G.x,f.t.z-G.z);f.t.
 const band=new THREE.Group();[0,1].forEach(()=>band.add(new THREE.Mesh(soft([[cyl(.0035,.0035,1,5),'#d9b566']]),plain)));band.add(new THREE.Mesh(soft([egg(0,0,0,.02,.017,.02,'#4c4745')]),plain));grip.add(band);
 const wild=solid.length;                                      // everything after this in the list was built by you
 // the sleeper you are helping: a person underneath, with three pieces of crust on top
-const headParts=(y,z,shut)=>[egg(0,y,z,.108,.142,.12,SKIN),egg(0,y-.075,z+.03,.075,.06,.075,SKIN),egg(0,y+.05,z-.03,.119,.118,.118,HAIR),egg(0,y+.19,z-.05,.095,.085,.09,HAIR),[new THREE.TorusGeometry(.06,.018,8,16),TRIM,at(0,y+.135,z-.04,1.4)],
+// what you look like. Each number is a place in one of these lists
+const LOOKS={skin:['#3b2519','#54372a','#6f5343','#8a5a3c','#a9744f','#c58f66','#dfb18c','#f0cfb0'],style:['Short','Afro','Locs','Ponytail','Headwrap','None'],hair:['#1f1613','#3a2418','#6b3f22','#a8632c','#d2a45a','#9a9590'],outfit:['Tunic','Shirt and shorts'],cloth:['#3d7f88','#b5452c','#d29a2e','#4f7d3a','#6a4a86','#e8dcc4','#34495e','#c96a86'],trim:['#d9a441','#f4ead6','#c8481a','#2f6f73','#2a211c','#8fb35a']};
+const headParts=(y,z,shut,o={})=>{const SKIN_=o.skin||SKIN,HAIR_=o.hair||HAIR,TRIM_=o.trim||TRIM,style=o.style||'Iola';return headOf(y,z,shut,SKIN_,HAIR_,TRIM_,style)};
+const hairOf=(y,z,HAIR,TRIM,style)=>{const cap=(k=1)=>egg(0,y+.05,z-.03,.119*k,.118*k,.118*k,HAIR);
+ if(style==='None')return[];if(style==='Short')return[cap(1.02)];if(style==='Afro')return[egg(0,y+.085,z-.05,.185,.165,.165,HAIR),egg(0,y+.02,z-.075,.165,.13,.13,HAIR)];
+ if(style==='Locs')return[cap(1.03),...Array.from({length:19},(_,i)=>{const a=Math.PI/2+1.02+(i/18)*(Math.PI*2-2.04),l=.25+.05*(i%3);return[cyl(.017,.012,l,6),HAIR,at(Math.cos(a)*.118,y-l/2+.05,z-.03+Math.sin(a)*.112,0,0,0)]})];
+ if(style==='Ponytail')return[cap(1.02),[new THREE.TorusGeometry(.032,.014,8,14),TRIM,at(0,y+.1,z-.145,.5)],egg(0,y+.05,z-.2,.05,.09,.05,HAIR,.35),egg(0,y-.06,z-.215,.04,.1,.04,HAIR,.05)];
+ if(style==='Headwrap')return[egg(0,y+.075,z-.025,.128,.105,.128,TRIM),egg(0,y+.17,z-.055,.085,.055,.08,TRIM),[new THREE.TorusGeometry(.112,.02,8,20),TRIM,at(0,y+.055,z-.018,1.42)],egg(.03,y+.2,z+.0,.04,.035,.035,TRIM)];
+ return[cap(),egg(0,y+.19,z-.05,.095,.085,.09,HAIR),[new THREE.TorusGeometry(.06,.018,8,16),TRIM,at(0,y+.135,z-.04,1.4)]]};
+const headOf=(y,z,shut,SKIN,HAIR,TRIM,style)=>[egg(0,y,z,.108,.142,.12,SKIN),egg(0,y-.075,z+.03,.075,.06,.075,SKIN),...hairOf(y,z,HAIR,TRIM,style),
  egg(0,y-.018,z+.118,.017,.024,.02,SKIN),...both(q=>[egg(q*.108,y-.005,z,.014,.028,.018,SKIN),egg(q*.11,y-.045,z+.005,.01,.01,.01,'#d9b26a'),[new THREE.TorusGeometry(.022,.0035,5,8,2.2),HAIR,at(q*.042,y+.03,z+.112,-.12,q*.3,.47)],
   ...(shut?[[new THREE.TorusGeometry(.016,.003,5,8,Math.PI),HAIR,at(q*.042,y+.018,z+.112,0,q*.3,Math.PI)]]:[egg(q*.041,y+.012,z+.106,.019,.0105,.011,'#efe8dd'),egg(q*.040,y+.012,z+.1145,.0095,.0098,.005,'#24140e'),[new THREE.TorusGeometry(.019,.0035,5,8,Math.PI),HAIR,at(q*.041,y+.0125,z+.114,0,q*.3)]])]),
  egg(0,y-.071,z+.1,.026,.0085,.012,'#8a4a40'),[new THREE.TorusGeometry(.03,.0028,5,10,1.7),'#4a261f',at(0,y-.043,z+.112,.15,0,-2.42)]];
@@ -889,12 +904,12 @@ const hintText=()=>{let m;if(G.lit)return nextHint();
  if(!has('campfire')){if(!has('tinder'))return has('grass')&&has('flake')?'An ember is tiny. Shred some dry grass with a blade.':'You need something fluffy to catch an ember: dry grass and a sharp flake.';
   return(m=need({wood:3,log:2}))?`A campfire needs three sticks and two logs. Find ${m}.`:'At the workbench: tinder in the middle, sticks around it, logs under each side.'}
  return`Choose the campfire in your hotbar, then ${F_} on dry ground.`};
-$('keys').innerHTML=(touch?['Left thumb: walk','Right thumb: look around','Tap the buttons to pick up and place. Hold to chop.','Hold a hotbar place: quick switch']:['<kbd>W A S D</kbd>walk','<kbd>Mouse</kbd>look around','<kbd>Shift</kbd>run','<kbd>Click</kbd>or <kbd>E</kbd>pick up, hold to chop','<kbd>F</kbd>place or use','<kbd>Q</kbd>craft','<kbd>1</kbd>to <kbd>8</kbd>choose an item','<kbd>R</kbd>hold: quick switch','<kbd>G</kbd>drop an item','<kbd>H</kbd>think of a hint']).map(s=>`<div>${s}</div>`).join('');
+$('keys').innerHTML=(touch?['Left thumb: walk','Right thumb: look around','Tap the buttons to pick up and place. Hold to chop.','Hold a hotbar place: quick switch']:['<kbd>W A S D</kbd>walk','<kbd>Mouse</kbd>look around','<kbd>Shift</kbd>run','<kbd>Click</kbd>or <kbd>E</kbd>pick up, hold to chop','<kbd>F</kbd>place or use','<kbd>Q</kbd>craft','<kbd>1</kbd>to <kbd>8</kbd>choose an item','<kbd>R</kbd>hold: quick switch','<kbd>G</kbd>drop an item','<kbd>H</kbd>think of a hint','<kbd>P</kbd>or <kbd>Esc</kbd>pause and save']).map(s=>`<div>${s}</div>`).join('');
 
 // ---------- the crafting window ----------
-Craft.known=remembered;
+Craft.known=notesOf(fileNo);
 Craft.on.sound=()=>tick(500,.05,.1);
-Craft.on.craft=(r,first)=>{if(r.id==='shell')G.water=clamp(G.water+12,0,100);if(!G.made.includes(r.id))G.made.push(r.id);scrape(r.makes==='flake'?2600:1500,.18,.4);if(first){[520,660,880].forEach((f,i)=>setTimeout(()=>tick(f,.25,.16),100+i*90));try{localStorage.setItem('first-fire-notebook',JSON.stringify([...Craft.known]))}catch{}}else tick(620,.12,.15)};
+Craft.on.craft=(r,first)=>{if(r.id==='shell')G.water=clamp(G.water+12,0,100);if(!G.made.includes(r.id))G.made.push(r.id);scrape(r.makes==='flake'?2600:1500,.18,.4);if(first){[520,660,880].forEach((f,i)=>setTimeout(()=>tick(f,.25,.16),100+i*90));try{localStorage.setItem(keyOf(fileNo,'notebook'),JSON.stringify([...Craft.known]))}catch{}}else tick(620,.12,.15)};
 Craft.on.drop=(k,n,d)=>{dropIt(k,n,d);tick(200,.1,.25);scrape(900,.1,.2)};
 Craft.on.full=(k,n,d)=>{dropIt(k,n,d);later.push([`Your backpack is full, so ${ITEMS[k].name.toLowerCase()} fell on the ground. A chest would give you more room.`,6])};
 Craft.on.change=()=>{G.slots=Craft.slots;G.sel=Craft.sel;showHeld()};
@@ -920,10 +935,10 @@ const finish=how=>{unlock();ending=how===true?'fire':how===false?'cold':'down';G
  $('ex').innerHTML=ending==='fire'?`<p>Heat, fuel and air. Take one away and there is no fire. You brought all three together in about ${m} minute${m>1?'s':''}.</p><p>Out in the dark, light flickers on the faces of the sleepers. For a moment, one of them seems to turn towards the warmth.</p><p><b>But your mouth is dry, and you cannot drink the sea.</b> Fire was only the beginning.</p>`
  :ending==='cold'?`<p>Night fell before you had a fire. ${Craft.known.size?`But knowledge does not freeze: you still know <b>${Craft.known.size} of ${RECIPES.length}</b> recipes, so you will be faster next time.`:'Try again, and open the crafting grid as soon as you have a few things.'}</p><p><b>Where you were stuck:</b> ${hintText()}</p>`
  :`<p>${G.water<1?'Your body ran out of water. People can live weeks without food, but only days without water.':G.food<1?'Your body ran out of energy. Food is fuel, just as wood is for a fire.':'The night cold took your strength. Stay near a fire, or sleep inside a closed shelter.'}</p><p>You wake the next morning, weak but alive. Everything you made is still here.</p>`;ending==='cold'?forget():save();(ending==='cold'?$('again'):$('stay')).focus()};
-const load=()=>{Craft.slots=G.slots;Craft.pickSlot(G.sel);things.forEach(t=>t.m.visible=!G.taken.includes(t.i));targets.forEach(t=>setTree(t,G.felled.includes(t.id)?'down':'up'));rebuild();poseRest();showStation();showLizards();showNests();showLoose();lastP=null;shown='-';showHeld();goalAt=goalNow();vitals()};
-const save=()=>{G.loose=loose.concat(falling.map(f=>({k:f.k,x:f.m.position.x,z:f.m.position.z}))).slice(-90).map(l=>[l.k,l.x,l.z,l.n||1,l.d]);try{localStorage.setItem('first-fire-save',JSON.stringify(G))}catch{}};
-const forget=()=>{try{localStorage.removeItem('first-fire-save')}catch{}};
-const restart=()=>{forget();later.length=0;G=fresh();G.mode='play';load();flameMat.uniforms.k.value=0;glow.intensity=0;$('end').hidden=true;$('hud').hidden=false;warned=0;lock()};
+const load=()=>{Craft.slots=G.slots;Craft.pickSlot(G.sel);things.forEach(t=>t.m.visible=!G.taken.includes(t.i));targets.forEach(t=>setTree(t,G.felled.includes(t.id)?'down':'up'));rebuild();poseRest();showMe();showStation();showLizards();showNests();showLoose();lastP=null;shown='-';showHeld();goalAt=goalNow();vitals()};
+const save=()=>{G.loose=loose.concat(falling.map(f=>({k:f.k,x:f.m.position.x,z:f.m.position.z}))).slice(-90).map(l=>[l.k,l.x,l.z,l.n||1,l.d]);G.saved=Date.now();try{localStorage.setItem(keyOf(fileNo),JSON.stringify(G));return true}catch{return false}};
+const forget=()=>{try{localStorage.removeItem(keyOf(fileNo))}catch{}};
+const restart=()=>{forget();later.length=0;const me=G.me;G=fresh();G.me=me;G.mode='play';load();flameMat.uniforms.k.value=0;glow.intensity=0;$('end').hidden=true;$('hud').hidden=false;warned=0;lock()};
 // ---------- health, water and food ----------
 let goalAt=0,cold=false,clock=0;
 const vitals=()=>{for(const[k,v,n]of[['health',G.hp,'Health'],['water',G.water,'Water'],['food',G.food,'Food']]){const e=$('v-'+k);e.querySelector('i').style.width=v+'%';e.className=v<25?'low':'';e.setAttribute('aria-label',`${n}: ${Math.round(v)} out of 100`)}$('aim').textContent=goalAt<0?`Day ${G.day}: keep building`:GOALS[goalAt][0]};
@@ -933,7 +948,7 @@ const body=(dt,el)=>{const w0=G.water,f0=G.food;G.water=Math.max(0,G.water-dt*10
   const g=goalNow();if(g!==goalAt){const old=GOALS[goalAt];goalAt=g;vitals();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tick(f,.3,.14,'sine'),i*110));if(old&&old!==GOALS[0]){const low=t=>t[0].toLowerCase()+t.slice(1);later.push(['Done: '+low(old[0])+'!'+(g>=0?' Next: '+low(GOALS[g][0])+'.':' You have everything you need to live here.'),6])}}}
  G.hp+=dt*((G.water<=0?-.7:0)+(G.food<=0?-.5:0)+(cold?-.3:0)+(G.water>35&&G.food>35&&!cold&&!(G.sting>0)?.6:0));G.hp=Math.min(100,G.hp);if(G.hp<=0){G.hp=0;finish('down')}};
 let sinceSave=0;
-$('again').onclick=restart;$('newgame').onclick=()=>{restart();G.mode='start';begin()};$('stay').onclick=()=>{$('end').hidden=true;$('hud').hidden=false;if(ending==='down'){G.top=0;G.aboard=0;G.glow=0;if(G.friend)G.friend.top=0;const h=G.beds[0]||G.camp||[SX,0,SZ];G.x=h[0]+(G.beds[0]?0:1.6);G.z=h[2]+(G.beds[0]?0:1);wake();G.hp=60;G.water=Math.max(45,G.water);G.food=Math.max(45,G.food)}G.mode='play';goalAt=goalNow();vitals();save();lock();if(ending==='fire')say(hintText(),9)};
+$('again').onclick=restart;$('stay').onclick=()=>{$('end').hidden=true;$('hud').hidden=false;if(ending==='down'){G.top=0;G.aboard=0;G.glow=0;if(G.friend)G.friend.top=0;const h=G.beds[0]||G.camp||[SX,0,SZ];G.x=h[0]+(G.beds[0]?0:1.6);G.z=h[2]+(G.beds[0]?0:1);wake();G.hp=60;G.water=Math.max(45,G.water);G.food=Math.max(45,G.food)}G.mode='play';goalAt=goalNow();vitals();save();lock();if(ending==='fire')say(hintText(),9)};
 
 // ---------- controls ----------
 const keys={};let aim=null,doing=false,swing=0,spot=null;
@@ -1039,7 +1054,7 @@ const friendPlan=()=>{const f=G.friend,her=(t,s=8)=>{tick(420,.09,.1,'sine');set
  if(!f.water)return has('clean')?['Give her boiled water',()=>{Craft.remove('clean');gain('shell');f.water=1;her('She drinks slowly, right to the last drop. “Three thousand years without a drink. Is there anything to eat?”');save()}]:['Talk',()=>her('“Water,” she whispers. It should be boiled. She is too weak to fight off germs.')];
  if(!f.food){const m=mealFor();return m?['Give her '+ITEMS[m].name.toLowerCase(),()=>{Craft.remove(m);if(m==='feast')gain('shell');f.food=1;f.pickAt=0;poseRest();rebuild();her('She eats every bite, stands up on shaky legs and laughs. “Come on. Let me see this fire of yours.”');save()}]:['Talk',()=>her('“My legs will not hold me yet.” She needs food: coconut, or something roasted.')]}
  return[f.talk>=TALES.length&&!f.gift&&!f.follow&&!G.did.signal?'Set off with Iola':f.follow&&f.told&&!f.gift&&Math.hypot(f.x-G.camp[0],f.z-G.camp[2])<15?'Ask Iola to stay':'Talk to Iola',()=>{if(f.talk<TALES.length){her('Iola: “'+TALES[f.talk++]+'”',10);if(f.talk===TALES.length)G.did.story=1;save();return}
-  if(f.gift){f.gift=0;const g=[['wood',4],['stone',2],[['bread','coconut','leaf'][G.day%3],2]];g.forEach(a=>gain(...a));her('Iola: “I went out early and found these for you.”');save();return}
+  if(f.gift){f.gift=0;const g=[['wood',4],['stone',2],[['bread','coconut','leaf'][G.day%3],2]];g.forEach(a=>gain(...a));her(`Iola: “${hey('Good morning, ','! ')}I went out early and found these for you.”`);save();return}
   const atCamp=Math.hypot(f.x-G.camp[0],f.z-G.camp[2])<15;
   if(!f.follow&&!G.did.signal){f.follow=1;her(G.made.includes('grapple')||G.did.rope?`Iola: “Ready! The tower is ${way(TOWER.x,TOWER.z)}. I am right behind you.”`:'Iola: “I will come with you. We need a strong rope with a hook on it. And bring water!”');save();return}
   if(f.follow&&!f.told){f.told=1;her('Iola: “The ash kept me alive for three thousand years. Maybe it kept my recorder safe too.”');return}
@@ -1090,7 +1105,8 @@ const place=()=>{if(G.mode!=='play')return;const k=Craft.held();if(BUILD[k])retu
  if(k==='bed'){G.beds.push([spot.x,spot.y,spot.z,G.yaw]);say('Sleep here when it gets dark.')}else if(k==='chest'){if(G.chests.length>11)return say('Twelve chests is plenty.');G.chests.push([spot.x,spot.y,spot.z,G.yaw,Array(24).fill(null)]);say(touch?'Tap Open chest to put things inside.':'Look at the chest and press E to open it.',6)}else if(k==='bench'){if(G.benches.length>3)G.benches.shift();G.benches.push([spot.x,spot.y,spot.z,G.yaw]);say(touch?'Tap Use workbench for bigger recipes.':'Look at the workbench and press E for bigger recipes.',6)}
  else if(k==='canoelog'){G.boat={x:spot.x,z:spot.z,yaw:G.yaw+Math.PI/2,s:0,n:0};say('One big log. Shape it with your axe.',6)}else if(k==='campfire'){G.camp=[spot.x,spot.y,spot.z];say(has('bowdrill')?'Now use the bow drill on it.':'Now you need a bow drill to light it.')}else{if(G.torches.length>15)G.torches.shift();G.torches.push(k==='lantern'?[spot.x,spot.y,spot.z,1]:[spot.x,spot.y,spot.z])}
  Craft.useHeld();rebuild();tick(180,.15,.35);scrape(600,.12,.3)};
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const c=e.code;
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const c=e.code;if(e.target.tagName==='INPUT'){if(c==='Enter'||c==='Escape')e.target.blur();return}
+ if(menuNow()&&!['bench','end'].includes(menuNow().id)&&G.mode!=='bench'){if((c==='Escape'||c==='KeyP')&&!e.repeat&&performance.now()-pausedAt>300)menuBack();return}
  const lr=c==='ArrowLeft'||c==='KeyA'?-1:c==='ArrowRight'||c==='KeyD'?1:0;
  if(G.mode==='climb'){if(lr&&!e.repeat)reachUp(lr);if(c==='Escape'){closeWork();G.mode='play'}e.preventDefault();return}
  if(G.mode==='read'){if(lr)turnDir=lr;if((c==='Space'||c==='Enter')&&!e.repeat)found===3&&tellT<5.5?closeDrum():markIt();if(c==='Escape')closeDrum();e.preventDefault();return}
@@ -1101,6 +1117,7 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const c=e.code;
  if(G.mode==='quick'){if(c==='KeyR'&&!e.repeat||c==='Enter'||c==='KeyE')quickEnd(true);else if(lr)quickMove(lr);else if(c==='KeyG'&&!e.repeat)quickDrop(e.shiftKey);else if(c==='Escape')quickEnd();e.preventDefault();return}
  if(c==='KeyQ'||c==='KeyI'||(c==='Tab'&&G.mode==='play')||((c==='Escape'||c==='KeyE')&&G.mode==='bench')){if(!e.repeat)bench(G.mode==='play');e.preventDefault();return}
  if(G.mode==='bench'&&c==='KeyG'&&!e.repeat)return Craft.dropNow();
+ if(G.mode==='play'&&(c==='Escape'||c==='KeyP')&&!e.repeat){e.preventDefault();return pauseOn()}
  if(G.mode!=='play')return;keys[c]=1;if(c==='KeyE'&&!e.repeat){doing=press()}if(c==='KeyF'&&!e.repeat)place();if(/^Digit[1-8]$/.test(c))Craft.pickSlot(+c[5]-1);if(c==='KeyR'&&!e.repeat)return quickOpen('key');if(c==='KeyH')say(hintText(),7);if(c==='KeyG'&&!e.repeat&&!Craft.dropHeld(e.shiftKey))say('Your hand is empty.');if(/Arrow|Space/.test(c))e.preventDefault()});
 addEventListener('keyup',e=>{if(e.code==='KeyR'&&Q?.by==='key'&&performance.now()-Q.t>260)quickEnd(true);keys[e.code]=0;if(e.code==='KeyE'||e.code==='KeyF')letGo();if(G.mode==='read')turnDir=0;if(e.code==='KeyE')doing=false;if(e.code==='Space'||(e.code==='KeyE'&&G.mode==='fish'))holding=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=0;holding=doing=pulling=false;arc.visible=false});
 $('take').addEventListener('pointerdown',e=>{e.preventDefault();doing=press()});$('take').onclick=e=>{if(e.detail===0)act()};addEventListener('pointerup',()=>{doing=false;letGo()});addEventListener('pointercancel',()=>{pulling=false;arc.visible=false});
@@ -1108,20 +1125,20 @@ $('take').addEventListener('pointerdown',e=>{e.preventDefault();doing=press()});
 let slide=null;$('lay').addEventListener('pointerdown',e=>{if(Craft.held()!=='sling')return;e.preventDefault();slide=[e.clientX,e.clientY];$('lay').setPointerCapture?.(e.pointerId);startPull()});$('lay').addEventListener('pointermove',e=>{if(!pulling||!slide||document.pointerLockElement)return;look(e.clientX-slide[0],e.clientY-slide[1],.004);slide=[e.clientX,e.clientY]});
 $('lay').onclick=e=>{if(Craft.held()==='sling')return;place();e.currentTarget.blur()};canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(Q&&e.deltaY)return quickMove(Math.sign(e.deltaY));if(G.mode==='play'&&e.deltaY)Craft.pickSlot(Craft.sel+Math.sign(e.deltaY))},{passive:true});
-$('ideas').onclick=()=>bench(true);$('back').onclick=()=>bench(false);$('hint').onclick=()=>say(hintText(),7);
+$('ideas').onclick=()=>bench(true);$('back').onclick=()=>bench(false);$('hint').onclick=()=>say(hintText(),7);$('stop').onclick=()=>pauseOn();
 $('mute').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:.8;$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',muted)};
 const look=(dx,dy,k)=>{G.yaw-=dx*k;G.pitch=clamp(G.pitch-dy*k,-1.35,1.2)};
 const fingers={};let joy=null;
 // ---------- game controller (Retroid, Xbox, PlayStation, Bluetooth pads) ----------
 // each controller button simply presses the matching key, so the rest of the game needs no changes
 let bumpT=0,padMove=null,padWas={},padWait=0;
-const usePad=on=>{if(on===padOn)return;padOn=on;document.body.classList.toggle('pad',on);if(on)$('keys').innerHTML=['<kbd>Left stick</kbd>walk, push fully to run','<kbd>Right stick</kbd>look around','<kbd>A</kbd>pick up, hold to chop','<kbd>X</kbd>place or use','<kbd>Y</kbd>craft','<kbd>B</kbd>go back','<kbd>L1</kbd><kbd>R1</kbd>choose an item, hold for all','<kbd>Select</kbd>think of a hint'].map(t=>`<div>${t}</div>`).join('')};
+const usePad=on=>{if(on===padOn)return;padOn=on;document.body.classList.toggle('pad',on);if(on)$('keys').innerHTML=['<kbd>Left stick</kbd>walk, push fully to run','<kbd>Right stick</kbd>look around','<kbd>A</kbd>pick up, hold to chop','<kbd>X</kbd>place or use','<kbd>Y</kbd>craft','<kbd>B</kbd>go back','<kbd>L1</kbd><kbd>R1</kbd>choose an item, hold for all','<kbd>Select</kbd>think of a hint','<kbd>Start</kbd>pause and save'].map(t=>`<div>${t}</div>`).join('')};
 addEventListener('pointerdown',()=>{usePad(false);ac?.resume?.()});addEventListener('keydown',e=>{if(e.isTrusted)usePad(false)});
 const sendKey=(code,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,cancelable:true}));
 // in menus the stick jumps to the nearest button in that direction
-const menuNow=()=>['bench','end','start'].map($).find(m=>m&&!m.hidden),buttonsIn=m=>[...m.querySelectorAll('button')].filter(b=>!b.disabled&&b.offsetParent);
+const menuNow=()=>['me','files','pause','bench','end','start'].map($).find(m=>m&&!m.hidden),buttonsIn=m=>[...m.querySelectorAll('button,input')].filter(b=>!b.disabled&&b.offsetParent);
 const menuGo=(dx,dy)=>{const m=menuNow();if(!m)return;const all=buttonsIn(m),at_=document.activeElement;let to=null;
- if(!m.contains(at_)||at_.tagName!=='BUTTON')to=(m.id==='bench'?m.querySelector('#book .can')||m.querySelector('#book button'):m.querySelector('.go:not([disabled])'))||all[0];else{const a=at_.getBoundingClientRect(),ax=a.x+a.width/2,ay=a.y+a.height/2;let best=1e9;for(const b of all){if(b===at_)continue;const q=b.getBoundingClientRect(),x=q.x+q.width/2-ax,y=q.y+q.height/2-ay,f=x*dx+y*dy,side=Math.abs(x*dy)+Math.abs(y*dx);if(f<4)continue;const d=f+side*2.2;if(d<best){best=d;to=b}}}
+ if(!m.contains(at_)||!/BUTTON|INPUT/.test(at_.tagName))to=(m.id==='bench'?m.querySelector('#book .can')||m.querySelector('#book button'):m.querySelector('.go:not([disabled])'))||all[0];else{const a=at_.getBoundingClientRect(),ax=a.x+a.width/2,ay=a.y+a.height/2;let best=1e9;for(const b of all){if(b===at_)continue;const q=b.getBoundingClientRect(),x=q.x+q.width/2-ax,y=q.y+q.height/2-ay,f=x*dx+y*dy,side=Math.abs(x*dy)+Math.abs(y*dx);if(f<4)continue;const d=f+side*2.2;if(d<best){best=d;to=b}}}
  if(to){to.focus({preventScroll:true});to.scrollIntoView({block:'nearest'});tick(500,.04,.06);padCursor()}};
 const padCursor=()=>{const f=document.activeElement;if(G.mode==='bench'&&f?.closest('#bench')){const q=f.getBoundingClientRect();$('cursor').style.transform=`translate(${q.x+q.width/2-14}px,${q.y+q.height/2-40}px)`}};
 const padStep=dt=>{let g=null;try{g=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected)}catch{}
@@ -1131,14 +1148,15 @@ const padStep=dt=>{let g=null;try{g=[...(navigator.getGamepads?.()||[])].find(p=
  const m=G.mode;
  if(menuNow()){if(was.a&&!now.a){sendKey('KeyE',false);sendKey('Space',false)}
   const dx=(now.right?1:0)-(now.left?1:0),dy=(now.down?1:0)-(now.up?1:0);if(dx||dy){if((padWait-=dt)<=0){menuGo(dy?0:dx,dy);padWait=(was.left||was.right||was.up||was.down)?.13:.38}}else padWait=0;
-  if(hit('a')||(hit('start')&&m!=='bench')){const f=document.activeElement;if(f?.tagName==='BUTTON'&&menuNow().contains(f)){f.click();if(m==='bench')padCursor()}else menuGo(0,1)}
+  if(hit('a')||(hit('start')&&m!=='bench'&&m!=='pause')){const f=document.activeElement;if(f?.tagName==='BUTTON'&&menuNow().contains(f)){f.click();if(m==='bench')padCursor()}else menuGo(0,1)}
+  if(m!=='bench'&&menuNow()&&(hit('b')||(m==='pause'&&hit('start'))))return menuBack();
   if(m==='bench'&&hit('x'))Craft.dropNow();if(m==='bench'&&(hit('b')||hit('y')))sendKey('Escape',true);return}
  if(m==='quick'){const sx=ax(2),dx=(now.right||sx>.5?1:0)-(now.left||sx<-.5?1:0);if(dx){if((padWait-=dt)<=0){quickMove(dx);padWait=was.moving?.13:.34}now.moving=1}else padWait=0;
   if(bump){const o=bump==='l'?'r':'l';if(hit(o))quickMove(o==='r'?1:-1);if(!now[bump]){bump=null;return quickEnd(true)}}if(hit('a')){bump=null;return quickEnd(true)}if(hit('b')){bump=null;return quickEnd()}if(hit('x'))quickDrop();return}
  if(m==='play'){const l=Math.hypot(lx,ly);let mx=lx,my=ly;if(!l&&(b(12)||b(13)||b(14)||b(15))){mx=(b(15)?1:0)-(b(14)?1:0);my=(b(13)?1:0)-(b(12)?1:0)}if(mx||my)padMove={dx:mx,dy:my};
   const rx=ax(2),ry=ax(3);if(rx||ry)look(rx*Math.abs(rx)*2.9*dt,ry*Math.abs(ry)*2*dt,1);
   if(hit('a')||hit('rt'))sendKey('KeyE',true);if((off('a')||off('rt'))&&!now.a&&!now.rt)sendKey('KeyE',false);if(hit('x'))sendKey('KeyF',true);if(off('x'))sendKey('KeyF',false);
-  if(hit('y')){sendKey('KeyQ',true);menuGo(0,1)}for(const s of['l','r']){if(hit(s)){bump=s;bumpT=0}if(bump===s){if(now[s]){if((bumpT+=dt)>.26)return quickOpen('pad')}else{bump=null;Craft.pickSlot(Craft.sel+(s==='r'?1:-1))}}}if(hit('hint'))sendKey('KeyH',true);if(hit('b'))sendKey('Space',true);if(off('b'))sendKey('Space',false);return}
+  if(hit('y')){sendKey('KeyQ',true);menuGo(0,1)}for(const s of['l','r']){if(hit(s)){bump=s;bumpT=0}if(bump===s){if(now[s]){if((bumpT+=dt)>.26)return quickOpen('pad')}else{bump=null;Craft.pickSlot(Craft.sel+(s==='r'?1:-1))}}}if(hit('hint'))sendKey('KeyH',true);if(hit('start'))return pauseOn();if(hit('b'))sendKey('Space',true);if(off('b'))sendKey('Space',false);return}
  // making fire, waking, climbing, reading the drum
  const L=now.left||now.l,R=now.right||now.r,L0=was.left||was.l,R0=was.right||was.r;if(L&&!L0)sendKey('ArrowLeft',true);if(R&&!R0)sendKey('ArrowRight',true);if(!L&&L0)sendKey('ArrowLeft',false);if(!R&&R0)sendKey('ArrowRight',false);
  if(hit('a'))sendKey('Space',true);if(off('a')){sendKey('Space',false);sendKey('KeyE',false)}if(hit('b'))sendKey('Escape',true)};
@@ -1146,6 +1164,50 @@ canvas.addEventListener('pointerdown',e=>{if(Q)return quickEnd(Q.by==='key');if(
 canvas.addEventListener('pointermove',e=>{if(G.mode!=='play'||document.pointerLockElement)return;if(joy?.id===e.pointerId){let x=e.clientX-joy.x,y=e.clientY-joy.y,l=Math.hypot(x,y),m=Math.min(1,48/Math.max(l,1));x*=m;y*=m;joy.dx=x/48;joy.dy=y/48;$('stick').firstChild.style.transform=`translate(${x}px,${y}px)`}else if(fingers[e.pointerId]){const f=fingers[e.pointerId];look(e.clientX-f[0],e.clientY-f[1],.005);f[0]=e.clientX;f[1]=e.clientY}});
 for(const k of['pointerup','pointercancel'])canvas.addEventListener(k,e=>{delete fingers[e.pointerId];if(joy?.id===e.pointerId){joy=null;$('stick').hidden=true}});
 document.addEventListener('mousemove',e=>{if(Q?.by==='key'&&document.pointerLockElement){slideX+=clamp(e.movementX,-120,120);while(Math.abs(slideX)>45){const d=Math.sign(slideX);slideX-=45*d;quickMove(d)}return}if(document.pointerLockElement===canvas&&G.mode==='play')look(clamp(e.movementX,-120,120),clamp(e.movementY,-120,120),.0022)});
+
+// ---------- your character ----------
+const picked=m=>Object.fromEntries(Object.keys(LOOKS).map(k=>[k,LOOKS[k][m[k]]??LOOKS[k][0]]));
+const hey=(a,b)=>G.me.name?a+G.me.name+b:'';
+// the hands you see in front of you
+const showMe=()=>{const o=picked(G.me);arm.geometry.dispose();arm.geometry=soft([...bone([.03,-.5,.2],[.005,-.13,.0],.058,.04,o.skin),[new THREE.TorusGeometry(.043,.013,8,18),o.trim,at(.008,-.115,.004,1.3)],egg(0,-.045,-.015,.052,.055,.05,o.skin),...[-.036,-.012,.012,.036].map((x,i)=>egg(x,-.03-.004*Math.abs(i-1.5),-.058,.0135,.024,.022,o.skin)),egg(-.05,-.04,-.03,.016,.032,.02,o.skin,.5,.5)]);mitts.forEach(m=>{m.geometry.dispose();m.geometry=mittG(o.skin,o.trim)})};
+const wholeMe=m=>{const o=picked(m),k=o.skin,c=o.cloth,t=o.trim,tunic=o.outfit==='Tunic';return soft([
+ ...(tunic?[turned([[.235,.46],[.2,.62],[.17,.82],[.13,1.0],[.135,1.08],[.155,1.2],[.15,1.29],[.09,1.36],[.04,1.375]],c,at(0,0,0,0,0,0,1,1,.76)),turned([[.238,.455],[.236,.49],[.23,.52]],t,at(0,0,0,0,0,0,1,1,.77)),turned([[.137,.98],[.139,1.03]],t,at(0,0,0,0,0,0,1.01,1,.8))]
+  :[turned([[.02,.8],[.165,.81],[.16,.9],[.145,1.0],[.155,1.1],[.17,1.2],[.165,1.29],[.09,1.36],[.04,1.375]],c,at(0,0,0,0,0,0,1,1,.72)),turned([[.168,.8],[.168,.835]],t,at(0,0,0,0,0,0,1.01,1,.74)),...both(q=>bone([q*.078,.8,0],[q*.095,.5,.005],.092,.085,t))]),
+ ...bone([0,1.34,0],[0,1.45,.005],.047,.043,k),...headParts(1.55,.01,false,{skin:k,hair:o.hair,trim:t,style:o.style}),
+ ...both(q=>[...bone([q*.085,.78,0],[q*.09,.42,.01],.075,.052,k),...bone([q*.09,.42,.01],[q*.092,.07,-.01],.05,.034,k),egg(q*.092,.035,.045,.043,.035,.1,k),...bone([q*.158,1.28,0],[q*.21,1.03,0],.056,.044,c),...bone([q*.21,1.03,0],[q*.235,.8,.03],.037,.028,k),[new THREE.TorusGeometry(.034,.011,8,14),t,at(q*.233,.835,.026,1.7,0,0)],egg(q*.24,.74,.035,.026,.05,.032,k)])])};
+let view=null,turnMe=.35;
+const viewOn=()=>{if(view)return;try{const c=$('mview').cloneNode();$('mview').replaceWith(c);const R=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true}),S=new THREE.Scene(),K=new THREE.PerspectiveCamera(24,1,.1,20),m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));S.add(new THREE.HemisphereLight('#fff1de','#7a5a48',2.2),m);const l=new THREE.DirectionalLight('#fff3e0',2.4);l.position.set(1.5,2.5,3);S.add(l);const w=c.clientWidth,h=c.clientHeight;R.setPixelRatio(Math.min(2,devicePixelRatio));R.setSize(w,h,false);K.aspect=w/h;K.position.set(0,1.02,4.6);K.lookAt(0,.9,0);K.updateProjectionMatrix();let drag=null;c.onpointerdown=e=>{drag=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag!==null){turnMe+=(e.clientX-drag)*.012;drag=e.clientX}};c.onpointerup=()=>drag=null;
+  view={m,R,id:setInterval(()=>{if(!calm&&drag===null)turnMe+=.012;m.rotation.y=turnMe;R.render(S,K)},33)}}catch(e){view=null}};
+const viewOff=()=>{if(!view)return;clearInterval(view.id);view.m.geometry.dispose();view.R.dispose();view.R.forceContextLoss();view=null};
+const NAMES={skin:'Skin',style:'Hair',hair:'Hair colour',outfit:'Clothes',cloth:'Colour',trim:'Second colour'};
+const drawMe=()=>{const f=document.activeElement?.dataset?.m;$('mopts').innerHTML=Object.keys(LOOKS).map(k=>`<fieldset><legend>${NAMES[k]}</legend>${LOOKS[k].map((v,i)=>v[0]==='#'?`<button class="sw" style="background:${v}" data-m="${k}-${i}" aria-pressed="${G.me[k]===i}" aria-label="${NAMES[k]} ${i+1}"></button>`:`<button data-m="${k}-${i}" aria-pressed="${G.me[k]===i}">${v}</button>`).join('')}</fieldset>`).join('');if(f)document.querySelector(`[data-m="${f}"]`)?.focus({preventScroll:true});if(view){view.m.geometry.dispose();view.m.geometry=wholeMe(G.me)}showMe()};
+$('mopts').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const[k,i]=b.dataset.m.split('-');G.me[k]=+i;b.focus();drawMe();tick(520,.05,.08)};
+$('mrand').onclick=()=>{for(const k in LOOKS)G.me[k]=Math.floor(Math.random()*LOOKS[k].length);drawMe();tick(520,.05,.08)};
+$('myname').oninput=e=>{G.me.name=e.target.value.replace(/[<>&"]/g,'').slice(0,16).trim()};
+
+// ---------- pause menu, save files and the title card ----------
+let pausedAt=0,backTo='start',after=null,sure='';
+const MENUS=['start','pause','files','me'],show=id=>{for(const k of MENUS)$(k).hidden=k!==id;if(id!=='me')viewOff();const b=id&&$(id).querySelector('.go');if(b&&padOn)b.focus()};
+const timeOf=s=>s<3600?Math.max(1,Math.round(s/60))+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
+const started=()=>G.taken.length||G.made.length||G.lit||G.played>5;
+const pauseOn=()=>{if(G.mode!=='play')return;const ok=save();G.mode='pause';pausedAt=performance.now();for(const k in keys)keys[k]=0;doing=holding=pulling=false;arc.visible=false;joy=null;$('stick').hidden=true;sendKey('KeyE',false);unlock();$('hud').hidden=true;$('keys2').innerHTML=$('keys').innerHTML;$('pw').textContent=`${G.me.name?G.me.name+', d':'D'}ay ${G.day}. `+(ok?`Your game is saved in file ${fileNo}.`:'This browser is not letting the game save.');show('pause')};
+const pauseOff=()=>{show('');G.mode='play';$('hud').hidden=false;document.activeElement?.blur();lock()};
+const titleCard=()=>{const p=started();$('play').textContent=p?`Carry on (${G.me.name?G.me.name+', ':''}day ${G.day})`:'Wake up';$('newgame').hidden=!p;show('start')};
+const toTitle=()=>{save();G.mode='start';$('hud').hidden=true;titleCard()};
+const openFiles=msg=>{backTo=G.mode==='pause'?'pause':'start';sure='';$('fm').textContent=msg||'The game saves by itself into the file you are playing. You can keep three different games.';drawFiles();show('files')};
+const drawFiles=()=>{const busy=G.mode==='pause'||started();$('flist').innerHTML=[1,2,3].map(n=>{const me_=n===fileNo&&busy,o=me_?G:readFile(n),b=(act,t,c='')=>`<button data-f="${act}-${n}" class="${sure===act+'-'+n?'sure':c}">${sure===act+'-'+n?{copy:'Yes, replace it',wipe:'Yes, delete it'}[act]:t}</button>`;
+ return`<div class="file ${me_?'now':''}"><div><b>File ${n}${o?.me?.name?': '+o.me.name.replace(/[<>&"]/g,''):''}</b><span>${o?`Day ${+o.day||1}, ${timeOf(+o.played||0)} played${me_?'. Playing now':o.saved?'. Saved '+new Date(o.saved).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):''}`:'Empty'}</span></div><div class="row">${me_?(G.mode==='pause'?'':b('play','Play','go')):b('play',o?'Play':'New game',o?'go':'')}${!me_&&busy?b('copy','Copy my game here'):''}${o&&!(me_&&G.mode==='pause')?b('wipe','Delete'):''}</div></div>`}).join('')};
+// change to another file. An empty file starts a new game, beginning with your character
+const openFile=n=>{if(G.mode==='pause')save();fileNo=n;try{localStorage.setItem('first-fire-slot',n)}catch{}const o=readFile(n);later.length=0;Craft.known=notesOf(n);G=o?{...fresh(),...o,me:{...freshMe(),...o.me},mode:'start'}:fresh();cam.position.y=1e4;flameMat.uniforms.k.value=0;glow.intensity=0;warned=0;cold=false;ending='';load();$('hud').hidden=true;o?begin():openMe(begin)};
+const openMe=then=>{backTo=G.mode==='pause'?'pause':'start';after=then||null;$('mdone').textContent=then?'Wake up':'Done';$('myname').value=G.me.name;show('me');viewOn();drawMe();document.activeElement?.blur()};
+const menuBack=()=>{const m=menuNow()?.id;if(m==='me'){if(G.mode==='pause'||started())save();if(after){const f=after;after=null;show('');f()}else backTo==='pause'?show('pause'):titleCard()}else if(m==='files')backTo==='pause'?show('pause'):titleCard();else if(m==='pause')pauseOff()};
+$('flist').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const[act,n_]=b.dataset.f.split('-'),n=+n_,full=!!readFile(n);tick(500,.05,.08);
+ if(act==='play')return openFile(n);if((act==='wipe'||full)&&sure!==b.dataset.f)sure=b.dataset.f;else{sure='';try{if(act==='copy'){localStorage.setItem(keyOf(n),JSON.stringify({...G,saved:Date.now()}));localStorage.setItem(keyOf(n,'notebook'),JSON.stringify([...Craft.known]));$('fm').textContent=`Copied. File ${n} now holds a copy of this game. You are still playing file ${fileNo}.`}
+  else{localStorage.removeItem(keyOf(n));localStorage.removeItem(keyOf(n,'notebook'));$('fm').textContent=`File ${n} is empty now.`;if(n===fileNo){later.length=0;G=fresh();Craft.known=[];load()}}}catch{$('fm').textContent='This browser is not letting the game save.'}}drawFiles();(document.querySelector(`[data-f="${b.dataset.f}"]`)||$('fback')).focus()};
+$('goon').onclick=()=>pauseOff();$('leave').onclick=toTitle;$('files1').onclick=$('files2').onclick=()=>openFiles();$('me1').onclick=$('me2').onclick=()=>openMe();$('fback').onclick=$('mdone').onclick=menuBack;
+$('newgame').onclick=()=>{const n=[1,2,3].find(n=>n!==fileNo&&!readFile(n));n?openFile(n):openFiles('All three files are in use. Delete one to start a new game.')};
+// leaving the game window pauses it
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){if(Q)quickEnd();else pauseOn()}});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Q)quickEnd();pauseOn()}});
 
 // ---------- light through the day ----------
 const SKY=[[-14,'#070b1c','#141a30','#8fa6d8',.7,.75],[-5,'#343b60','#a87468','#ff9a58',.0,.95],[1,'#56645f','#ee9636','#ff9a4c',1.7,.95],[9,'#5f8792','#f0b868','#ffb765',2.7,1.15],[34,'#3f8fd0','#cfe2e6','#fff0d8',3.3,1.5]].map(a=>[a[0],C(a[1]),C(a[2]),C(a[3]),a[4],a[5]]);
@@ -1167,7 +1229,7 @@ const update=dt=>{padStep(dt);
  const el=daylight();
  if(G.mode==='play'){
   if(!G.lit){G.t+=dt/DAY_SECONDS;if(G.t>=1)return finish(false)}else{const a=G.t;G.t+=dt/DAY_SECONDS;if(a<1.45&&G.t>=1.45){newDay();say(`Day ${G.day}. You made it through the night. New things have washed up on the beach.`,6)}if(G.t>=2)G.t-=2}
-  body(dt,el);if(G.mode!=='play')return;if((sinceSave+=dt)>8){sinceSave=0;save()}
+  G.played+=dt;body(dt,el);if(G.mode!=='play')return;if((sinceSave+=dt)>8){sinceSave=0;save()}
   let f=(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0),s=(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0);if(joy||padMove){const j=joy||padMove;f=-j.dy;s=j.dx}
   if(G.aboard)rowStep(dt,f,s);const l=G.aboard?0:Math.hypot(f,s);if(l>.08){const v=(swim?(keys.ShiftLeft||keys.ShiftRight||((joy||padMove)&&l>.96)?3.6:2.6):(keys.ShiftLeft||keys.ShiftRight||((joy||padMove)&&l>.96)?RUN:WALK)*(ground(G.x,G.z)<-.5&&!G.top?.6:1))*Math.min(1,l)/l*dt,sn=Math.sin(G.yaw),cs=Math.cos(G.yaw),fl_=swim&&(deep<TOP-.05||G.pitch<-.28)?f*Math.cos(G.pitch):f;let x=G.x+(-sn*fl_+cs*s)*v,z=G.z+(-cs*fl_-sn*s)*v;
    for(const p of solid){if(p[2]<0||(G.top&&p===TOWER.s))continue;const dx=x-p[0],dz=z-p[1],d=Math.hypot(dx,dz),r=p[2]+.35;if(d<r&&d>0){x=p[0]+dx/d*r;z=p[1]+dz/d*r}}
@@ -1236,16 +1298,16 @@ const update=dt=>{padStep(dt);
 let pictures=0;renderer.shadowMap.autoUpdate=false;
 const draw=()=>{renderer.shadowMap.needsUpdate=!(pictures++%2);renderer.clear();const sh=renderer.shadowMap.enabled;renderer.render(far,farCam);renderer.clearDepth();renderer.render(near,cam)};
 const frame=now=>{const real=now-last;last=now;const dt=Math.min(.05,real/1000);if(real<400){slow+=real;if(++count===45){if(slow/45>36&&ratio>.95){ratio*=.8;renderer.setPixelRatio(ratio);size()}slow=count=0}}
- ['bench','quick'].includes(G.mode)?padStep(dt):update(dt);draw();requestAnimationFrame(frame)};
+ ['bench','quick','pause'].includes(G.mode)?padStep(dt):update(dt);draw();requestAnimationFrame(frame)};
 
 // ---------- start ----------
-const begin=()=>{$('start').hidden=true;$('hud').hidden=false;if(G.mode==='start')G.mode='play';sound();lock();if(G.made.length)say(hintText(),7);else say(touch?'Gather sticks, stones and dry grass.':'Gather sticks, stones and dry grass. Press H if you need to think.',6)};
+const begin=()=>{show('');$('hud').hidden=false;if(G.mode==='start')G.mode='play';sound();lock();if(G.made.length)say(hintText(),7);else say(touch?'Gather sticks, stones and dry grass.':'Gather sticks, stones and dry grass. Press H if you need to think.',6)};
 const boot=async old=>{
- if(!old?.slots)try{old=JSON.parse(localStorage.getItem('first-fire-save'))}catch{}
- if(old?.slots&&!(old.mode==='end'&&!old.lit)&&(old.taken.length||old.made.length||old.lit||old.build?.length)){G={...fresh(),...old,mode:'start'};$('newgame').hidden=false}
+ if(!old?.slots)old=readFile(fileNo);
+ if(old?.slots&&!(old.mode==='end'&&!old.lit)&&(old.taken.length||old.made.length||old.lit||old.build?.length)){G={...fresh(),...old,me:{...freshMe(),...old.me},mode:'start'}}
  load();
  try{await backdrop()}catch(e){console.error(e)}
- $('play').disabled=false;$('play').textContent=$('newgame').hidden?'Wake up':`Carry on (day ${G.day})`;$('play').onclick=begin;requestAnimationFrame(frame)};
+ $('play').disabled=false;titleCard();$('play').onclick=begin;requestAnimationFrame(frame)};
 window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(G)));
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
 addEventListener('pagehide',()=>{if(['play','bench','quick'].includes(G.mode)&&G.taken.length+G.made.length)save()});
