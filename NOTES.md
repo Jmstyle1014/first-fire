@@ -3,6 +3,8 @@
 **Goal:** a survival game for people who like crafting and science: wake on an island 3,000 years from now and rebuild, starting with fire.
 
 ## Files
+- `josiah.js`: Josiah's body and movements. Made by `art/josiah.py`, never edited by hand.
+- `art/josiah.py`: the script that builds him with Blender (`pip install bpy scikit-image scipy`, then `python art/josiah.py`, about 6 seconds). `art/josiah.blend`: the same Josiah, to open and look at in Blender. Changes made in the .blend file by hand do not reach the game yet; change the script.
 - `index.html` – open this to play. Page layout, buttons, colours.
 - `ideas.js` – items, recipes, food values, cooking and tool life. Easiest file to change.
 - `craft.js` – backpack, crafting grid, recipe book, tool wear.
@@ -18,7 +20,7 @@
 - Food: coconut flesh, roast crab, roast breadfruit, island feast.
 - Axe and pick last 40 hits. Craft with a sharp flake to sharpen.
 - First sleeper: study, 3 warm wraps, coconut oil, 2 torches (or a campfire) close by, then a breathing mini-game. Give her boiled water and food. Iola then lives at your camp, tells her story, brings a gift each morning and replants up to 10 trees a day.
-- Second sleeper, Josiah Baptiste: strong, loud, kind, always working (loads bananas, sings, axe called Miss Beverley). He hums inside the stone after Iola has told her story. 2 warm wraps, then soap (the inner crust is greasy), then push together in a rhythm, then three meals. Along: he follows and chops the tree or rock you hit. At camp: 3 trees a day, stacked by the fire (`palStep`). He leaves trees with breadfruit, lizards or nests, and trees near buildings. His body is `jo`, his state `G.pal` and `G.wake2`.
+- Second sleeper, Josiah Baptiste: strong, loud, kind, always working (loads bananas, sings, axe called Miss Beverley). He hums inside the stone after Iola has told her story. 2 warm wraps, then soap (the inner crust is greasy), then push together in a rhythm, then three meals. Along: he follows and chops the tree or rock you hit. At camp: 3 trees a day, stacked by the fire (`palStep`). He leaves trees with breadfruit, lizards or nests, and trees near buildings. His state is `G.pal` and `G.wake2`. **His body is made in Blender** (`josiah.js`): one skin, 25 bones, 9 movements (idle, talk, hungry, walk, run, carry, chop, lift, cheer). `joMove` in `game.js` picks the movement, blends between them, matches steps to speed and the axe to the hit, and makes him blink and look at you.
 - The listening station: rope and grappling hook, Iola walks with you (`Set off with Iola`), climbing mini-game (hands, grip, gusts, two ledges), the recorder drum (find 3 strange marks), signal fire (3 logs plus a burning torch or bow drill), and an answer from a boat.
 - Lizards (colours from real St Vincent photos): 4 ground lizards and 9 tree lizards, frozen in ash. A warm wrap frees one. Freed ground lizards can lead you to fruit or healing plants. Morning dew frees two tree lizards a day.
 - Jackspana (red paper wasps, coloured from a real photo): 3 frozen nests and 4 empty ones on trees. A warm wrap frees them. They sting if you run nearby or chop their tree; walking slowly or holding a torch is safe. Aloe gel cures stings. While any nest is awake, thyme and aloe give double and empty nests return each morning.
@@ -68,7 +70,7 @@
 - Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
 - The boat arrives: who is on it, and what do they know about the ash? (next chapter)
 - Wake the other three sleepers, each with a skill.
-- Blender trial: one character (Josiah) with real animations, checked for speed on the Retroid first.
+- Blender trial: Josiah is done. Waiting for: does it run well on the Retroid? If yes, Iola is next. If not, the save point `before-blender` has the old Josiah.
 - Clay pots, garden.
 - Playing together, later: guests help with Iola's story, two in one canoe, waving and short messages.
 
