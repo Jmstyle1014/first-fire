@@ -180,7 +180,7 @@ const sway=(k,round,bark)=>{const m=new THREE.MeshLambertMaterial({vertexColors:
 const crowds=[];const crowd=(geo,mat,list,shadow=true)=>{const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((e,i)=>m.setMatrixAt(i,e));m.castShadow=shadow;m.receiveShadow=true;m.frustumCulled=false;near.add(m);crowds.push(m);return m};
 const plants=[];                                              // grass and bushes, cleared away where you lay a floor
 const targets=[], still_=new THREE.Matrix4();                   // trees and boulders you can hit
-const hittable=(kind,mesh,l,ms)=>l.forEach((p,i)=>targets.push({type:'target',kind,mesh,i,m:ms[i],...p,hp:HITS[kind],fall:0,id:targets.length}));
+const hittable=(kind,mesh,l,ms)=>l.forEach((p,i)=>targets.push({type:'target',kind,mesh,i,j:i,m:ms[i],...p,hp:HITS[kind],fall:0,id:targets.length}));
 const solid=[];                                               // round things you cannot walk through: [x, z, radius]
 const toVolcano=(x,z)=>{const a=Math.atan2(-(x-SX),-(z-SZ));let d=a-VOLCANO;d=Math.atan2(Math.sin(d),Math.cos(d));return Math.abs(d)};
 // pick random spots that fit a height range
@@ -206,15 +206,22 @@ const crown=(balls,count,len,wid,dark,light,seed=1)=>{const P=[],N=[],K=[],c0=ne
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));return g};
 const fuse=(...gs)=>{const g=new THREE.BufferGeometry();for(const k of['position','normal','color'])g.setAttribute(k,new THREE.Float32BufferAttribute(gs.flatMap(q=>Array.from(q.attributes[k].array)),3));return g};
 const LEAFY=touch?.36:.72;                                      // fewer leaves on phones and handhelds
+// trees are made in Blender (trees.js, from art/trees.py). One small picture holds all the leaves: red says where there is leaf, green how light it is, blue how yellow
+const leafPic=(()=>{const t=new THREE.TextureLoader().load(LEAVES);t.anisotropy=4;t.generateMipmaps=true;return t})();
+const treeG=k=>{const D=TREES[k],raw=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer,g=new THREE.BufferGeometry(),col=new THREE.Color(),c=Float32Array.from(new Uint8Array(raw(D.c)),x=>x/255);for(let i=0;i<c.length;i+=3){col.setRGB(c[i],c[i+1],c[i+2],THREE.SRGBColorSpace);c.set([col.r,col.g,col.b],i)}
+ g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(new Int16Array(raw(D.v)),x=>x/32767*D.size),3));g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(raw(D.n)),x=>x/127),3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(new Int16Array(raw(D.u)),x=>x/16000),2));g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw(D.t)),1));return g};
+// far away the leaves in the picture melt together, so the cut-off is eased there and crowns stay full
+const LEAFCUT='vec4 leaf=vec4(1.,.5,0.,1.);if(vT.x>=0.){leaf=texture2D(leafP,vT);vec2 px=fwidth(vT)*vec2(1024.,768.);if(leaf.r*(1.+.3*max(0.,log2(max(px.x,px.y))))<.5)discard;}';
+const treeMat=(k,bark)=>{const m=sway(k,1,bark),old=m.onBeforeCompile;m.customProgramCacheKey=()=>'tree'+k+bark;m.onBeforeCompile=s=>{old(s);s.uniforms.leafP={value:leafPic};s.vertexShader='varying vec2 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=uv;');
+ s.fragmentShader='varying vec2 vT;uniform sampler2D leafP;\n'+s.fragmentShader.replace('vColor.r>vColor.g*1.12','vT.x<0.&&vT.x>-1.5').replace('#include <color_fragment>','#include <color_fragment>\n'+LEAFCUT+'if(vT.x>=0.)diffuseColor.rgb*=(.22+1.42*leaf.g)*mix(vec3(1.),vec3(1.16,1.04,.74),leaf.b);')};return m};
+const treeShade=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});treeShade.onBeforeCompile=s=>{s.uniforms.leafP={value:leafPic};s.vertexShader='varying vec2 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=uv;');s.fragmentShader='varying vec2 vT;uniform sampler2D leafP;\n'+s.fragmentShader.replace('#include <map_fragment>',LEAFCUT)};
+// a wood of several shapes: "pick" says which shape stands on which spot. Every tree also gets its own slight tint
+const wood=(kind,shapes,mat,l,ms,pick)=>{const own=l.map(pick),made=shapes.map((k,s)=>{const mine=ms.filter((_,i)=>own[i]===s),m=crowd(treeG(k),mat,mine);m.customDepthMaterial=treeShade;let n=0;own.forEach((o,i)=>{if(o===s){const v=.88+.24*chance(i,61),w=(chance(i,62)-.5)*.16;m.setColorAt(n++,new THREE.Color(v*(1+w),v,v*(1-w*.6)))}});return m}),n=shapes.map(()=>0);l.forEach((p,i)=>targets.push({type:'target',kind,mesh:made[own[i]],i,j:n[own[i]]++,m:ms[i],...p,hp:HITS[kind],fall:0,id:targets.length}))};
 // palms
-{const parts=[];let x=0;for(let i=0;i<6;i++){parts.push([cyl(.13-.008*i,.16-.008*i,1.2),i%2?'#6b5540':'#7a6148',at(x,.55+i*1.12,0,0,0,-.06*i*.7)]);x+=.035*i*1.6}
- for(let f=0;f<17;f++){const old=f<10,g=old?frond(3.5,1.05+.3*(f%3),1.75+.55*(f%2),17):frond(2.9,1.9+.2*(f%2),.45,15,.85);parts.push([g,old?['#48702f','#56803a','#3f652b','#7d9440'][f%4]:['#6f9a3e','#5c8a38'][f%2],at(x,6.72,0,0,f*(old?.628:.9)+(old?0:.3),0)])}
- for(let f=0;f<3;f++)parts.push([frond(1.9,.1,2.1,20,.42),'#8a6a3c',at(x,6.6,0,0,f*2.2+.4,0)]);
- for(let i=0;i<4;i++)parts.push([blob(.15,0,0),'#6a4a28',at(x+Math.cos(i*1.6)*.2,6.55,Math.sin(i*1.6)*.2)]);
- const l=spots(46,2.1,14,9,150,5,(x,z)=>toVolcano(x,z)>.2);l.forEach(p=>solid.push(p.solid=[p.x,p.z,.32]));const ms=l.map(p=>at(p.x,p.y-.15,p.z,between(-.1,.1),rnd()*6.3,between(-.1,.1),between(.8,1.25)));hittable('palm',crowd(join(parts),sway('.0035',0,'rings'),ms),l,ms)}
+{ const l=spots(46,2.1,14,9,150,5,(x,z)=>toVolcano(x,z)>.2);l.forEach(p=>solid.push(p.solid=[p.x,p.z,.32]));const ms=l.map(p=>at(p.x,p.y-.15,p.z,between(-.1,.1),rnd()*6.3,between(-.1,.1),between(.8,1.25)));wood('palm',['palm','palm2'],treeMat('.0035','rings'),l,ms,(p,i)=>chance(i,60)>.5?1:0)}
 // broad trees and bushes
-{const t=fuse(crown([[0,4.75,0,1.75],[1.35,4.2,.35,1.25],[.35,4.1,1.4,1.2],[-1.2,4.15,.75,1.2],[-1.1,4.2,-.85,1.25],[.55,4.15,-1.35,1.2],[.45,5.7,.3,1.15],[-.6,5.5,-.35,1.1]],760*LEAFY,.62/Math.sqrt(LEAFY),.17/Math.sqrt(LEAFY),'#2c4d20','#79a349',1),join([[cyl(.16,.3,3),'#5d4a38',at(0,1.4,0)],[cyl(.08,.13,1.8),'#5d4a38',at(.5,2.9,0,0,0,-.7)]]));
- const l=spots(120,4.5,60,22,210,4,(x,z)=>toVolcano(x,z)>.13||Math.hypot(x-SX,z-SZ)>120);l.forEach(p=>solid.push(p.solid=[p.x,p.z,.45]));const ms=l.map(p=>at(p.x,p.y-.1,p.z,0,rnd()*6.3,0,between(.8,1.7),between(.8,1.6)));hittable('tree',crowd(t,sway('.002',1,'furrows'),ms),l,ms);
+{const l=spots(120,4.5,60,22,210,4,(x,z)=>toVolcano(x,z)>.13||Math.hypot(x-SX,z-SZ)>120);l.forEach(p=>solid.push(p.solid=[p.x,p.z,.45]));const ms=l.map(p=>at(p.x,p.y-.1,p.z,0,rnd()*6.3,0,between(.8,1.7),between(.8,1.6)));// every third tree is a breadfruit tree: you can tell by its big fingered leaves
+ wood('tree',['bread','broad','tall'],treeMat('.002','furrows'),l,ms,(p,i)=>i%3===0?0:chance(i,60)>.42?1:2);
  const b=crown([[0,.4,0,.68],[.58,.3,.2,.46],[-.5,.28,-.3,.44],[-.1,.25,.55,.38]],210*LEAFY,.34,.085,'#31551f','#85ad4c',2);
  const bl=spots(130,3,60,12,200,2.4),bm=bl.map(p=>at(p.x,p.y-.05,p.z,0,rnd()*6.3,0,between(.6,1.6),between(.5,1.3)));plants.push({l:bl,ms:bm,m:crowd(b,sway('.01',1),bm),wide:.6})}
 // boulders
@@ -328,9 +335,9 @@ const rebuild=()=>{meadow.again();showBigTree();showGlades();solid.length=wild;r
 const chips=Array.from({length:14},()=>{const m=new THREE.Mesh(new THREE.TetrahedronGeometry(.05),new THREE.MeshLambertMaterial());m.visible=false;m.userData=new V3();near.add(m);return m});let chipT=0;
 const burst=(x,y,z,c)=>{chipT=.8;chips.forEach(m=>{m.visible=true;m.position.set(x,y,z);m.material.color.set(c);m.userData.set(Math.random()*3-1.5,1+Math.random()*2.2,Math.random()*3-1.5)})};
 const stumps=crowd(join([[cyl(.19,.26,.32,8),'#6b4a30',at(0,.14,0)],[cyl(.17,.17,.02,8),'#d9b382',at(0,.31,0)]]),plain,Array.from({length:166},()=>new THREE.Matrix4().makeScale(0,0,0)));
-const setTree=(t,how)=>{if(how==='up'){t.hp=HITS[t.kind];t.fall=0;t.solid[2]=t.r0??=t.solid[2];t.mesh.setMatrixAt(t.i,t.m)}else{t.r0??=t.solid[2];t.solid[2]=-9;t.mesh.setMatrixAt(t.i,new THREE.Matrix4().makeScale(0,0,0));t.hp=0}t.mesh.instanceMatrix.needsUpdate=true;
+const setTree=(t,how)=>{if(how==='up'){t.hp=HITS[t.kind];t.fall=0;t.solid[2]=t.r0??=t.solid[2];t.mesh.setMatrixAt(t.j,t.m)}else{t.r0??=t.solid[2];t.solid[2]=-9;t.mesh.setMatrixAt(t.j,new THREE.Matrix4().makeScale(0,0,0));t.hp=0}t.mesh.instanceMatrix.needsUpdate=true;
  if(t.kind!=='rock'){stumps.setMatrixAt(t.id,how==='up'?new THREE.Matrix4().makeScale(0,0,0):at(t.x,t.y,t.z));stumps.instanceMatrix.needsUpdate=true}};
-const tilt=(t,ang)=>{const ax=new V3(Math.cos(t.dir),0,-Math.sin(t.dir)),M_=new THREE.Matrix4().makeTranslation(t.x,t.y,t.z).multiply(still_.makeRotationAxis(ax,ang)).multiply(new THREE.Matrix4().makeTranslation(-t.x,-t.y,-t.z)).multiply(t.m);t.mesh.setMatrixAt(t.i,M_);t.mesh.instanceMatrix.needsUpdate=true};
+const tilt=(t,ang)=>{const ax=new V3(Math.cos(t.dir),0,-Math.sin(t.dir)),M_=new THREE.Matrix4().makeTranslation(t.x,t.y,t.z).multiply(still_.makeRotationAxis(ax,ang)).multiply(new THREE.Matrix4().makeTranslation(-t.x,-t.y,-t.z)).multiply(t.m);t.mesh.setMatrixAt(t.j,M_);t.mesh.instanceMatrix.needsUpdate=true};
 
 // ---------- building: pieces that snap to a grid ----------
 const B=2.4, FL=new Map(),ED=new Map(),RF=new Map(), BUILD={floor:1,wall:1,window:1,door:1,roof:1};      // B = size of one square, in metres
@@ -412,7 +419,7 @@ const spring=(()=>{const l=spots(1,4.6,24,42,95,0,(x,z)=>{for(let i=0;i<8;i++)if
 const TOWER=(()=>{const x=110,z=165,y=ground(x,z)+15,d=Math.hypot(SX-x,SZ-z),ux=(SX-x)/d,uz=(SZ-z)/d,s=[x,z,8.3];solid.push(s);     // u points from the tower to the beach
  const on=(a,b)=>[x+ux*a-uz*b,z+uz*a+ux*b],foot=on(8.95,0);return{x,z,y,ux,uz,s,on,foot,fy:ground(...foot),yaw:Math.atan2(-ux,-uz),desk:on(-3.2,0),fire:on(.6,-3.7)}})();
 const inTop=(x,z)=>Math.hypot(x-TOWER.x,z-TOWER.z)<7;
-for(const t of targets)if(Math.hypot(t.x-TOWER.x,t.z-TOWER.z)<14){t.m=new THREE.Matrix4().makeScale(0,0,0);t.solid[2]=t.r0=-9;t.x=9999;t.mesh.setMatrixAt(t.i,t.m)}
+for(const t of targets)if(Math.hypot(t.x-TOWER.x,t.z-TOWER.z)<14){t.m=new THREE.Matrix4().makeScale(0,0,0);t.solid[2]=t.r0=-9;t.x=9999;t.mesh.setMatrixAt(t.j,t.m)}
 for(const P of plants)P.l.forEach((p,i)=>{if(Math.hypot(p.x-TOWER.x,p.z-TOWER.z)<9.5){P.ms[i]=new THREE.Matrix4().makeScale(0,0,0);P.m.setMatrixAt(i,P.ms[i])}});
 const thrown=new THREE.Group(),beacon=makeBeacon();function makeBeacon(){const T=TOWER,q=.92,cols=[],h_=n=>{const v=Math.sin(n*127.1+31.7)*43758.5;return v-Math.floor(v)};let n=0;
  for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const a=(i+(j&1)*.5)*1.732*q,b=j*1.5*q,d=Math.hypot(a,b);if(d>7.9)continue;n++;const face=(a*T.ux+b*T.uz)/(d||1)>.86,top=d<6.4||face?-h_(n)*.05:-1.2-h_(n)*6.5*(d-6)/1.4,len=19+top;
@@ -456,7 +463,7 @@ const addLizard=(o,x,y,z,yaw,size,tree)=>{const g=new THREE.Group(),b=new THREE.
 for(const p of spots(4,1.6,6,9,45,9))addLizard(GROUND_,p.x,p.y,p.z,rnd()*6.3,1.5);
 // measure each trunk from two sides so that the lizard sits exactly on the bark
 {const l=targets.filter(t=>t.kind!=='rock'&&t.x<9000&&Math.hypot(t.x-SX,t.z-SZ)<75&&Math.hypot(t.x-SX,t.z-SZ)>8).sort((a,b)=>Math.hypot(a.x-SX,a.z-SZ)-Math.hypot(b.x-SX,b.z-SZ)).filter((t,i)=>i%2===0);let n=0;
- for(const t of l){if(n>=9)break;const a=Math.atan2(SX-t.x,SZ-t.z)+(n%3-1)*.5,y=t.y+1.35+.1*(n%3),ax=new V3(0,1.4/new V3().setFromMatrixScale(t.m).y,0).applyMatrix4(t.m),dir=new V3(Math.sin(a),0,Math.cos(a)),ray=q=>new THREE.Raycaster(new V3(ax.x+dir.x*q*3,y,ax.z+dir.z*q*3),dir.clone().multiplyScalar(-q),0,4).intersectObject(t.mesh).find(h=>h.instanceId===t.i),h1=ray(1),h2=ray(-1);if(!h1||!h2)continue;
+ for(const t of l){if(n>=9)break;const a=Math.atan2(SX-t.x,SZ-t.z)+(n%3-1)*.5,y=t.y+1.35+.1*(n%3),ax=new V3(0,1.4/new V3().setFromMatrixScale(t.m).y,0).applyMatrix4(t.m),dir=new V3(Math.sin(a),0,Math.cos(a)),ray=q=>new THREE.Raycaster(new V3(ax.x+dir.x*q*3,y,ax.z+dir.z*q*3),dir.clone().multiplyScalar(-q),0,4).intersectObject(t.mesh).find(h=>h.instanceId===t.j),h1=ray(1),h2=ray(-1);if(!h1||!h2)continue;
   const R=h1.point.distanceTo(h2.point)/2;if(R>.6)continue;const c=h1.point.clone().add(h2.point).multiplyScalar(.5);addLizard(n%2?GREEN_:DARK_,h1.point.x,y,h1.point.z,a,.85,t);Object.assign(lizards.at(-1),{cx:c.x,cz:c.z,R,ang:a});n++}}
 // ---------- jackspana: red paper wasps ----------
 LOOK.paper=soft([egg(0,.05,0,.13,.035,.1,'#b3a58f'),egg(.03,.075,.02,.07,.02,.06,'#9a8c77')]);
@@ -464,8 +471,9 @@ const comb=dead=>{const P=[bone([0,.16,0],[0,.05,0],.008,.012,'#4d4238')].flat()
 // one wasp, coloured from the photo: rusty body, thin waist, amber wings
 const waspG=soft([egg(0,0,.034,.011,.011,.01,'#7a3324'),egg(0,0,.012,.013,.013,.016,'#8f4430'),...bone([0,0,-.004],[0,-.002,-.016],.003,.004,'#8f4430'),egg(0,-.004,-.04,.0125,.0125,.027,'#a04a33'),...both(q=>[[ball(),'#c98a4c',at(q*.022,.012,-.026,.1,q*.45,0,.0085,.0015,.036)],...bone([q*.004,.006,.042],[q*.016,.014,.064],.0018,.0012,'#7a3324'),...[0,1,2].flatMap(k=>[...bone([q*.009,-.006,.018-k*.012],[q*.03,.002,.026-k*.026],.0026,.002,'#c98f45'),...bone([q*.03,.002,.026-k*.026],[q*.036,-.024,.03-k*.034],.002,.0012,'#c98f45')])])]);
 const nests=[],PER=6,waspAsh=new THREE.InstancedMesh(waspG,ashMat,18),waspLive=new THREE.InstancedMesh(waspG,plain,18);for(const m of[waspAsh,waspLive]){m.frustumCulled=false;near.add(m)}
-{const used=new Set(lizards.map(l=>l.tree)),l=targets.filter(t=>t.kind!=='rock'&&t.x<9000&&!used.has(t)&&Math.hypot(t.x-SX,t.z-SZ)<110&&Math.hypot(t.x-SX,t.z-SZ)>14).sort((a,b)=>Math.hypot(a.x-SX,a.z-SZ)-Math.hypot(b.x-SX,b.z-SZ));let last=[];
- for(const t of l){if(nests.length>=7)break;if(last.some(q=>Math.hypot(q.x-t.x,q.z-t.z)<13))continue;const a=Math.atan2(SX-t.x,SZ-t.z)+.5,y=t.y+2.0,dir=new V3(Math.sin(a),0,Math.cos(a)),h=new THREE.Raycaster(new V3(t.x+dir.x*3,y,t.z+dir.z*3),dir.clone().negate(),0,4).intersectObject(t.mesh).find(h=>h.instanceId===t.i);if(!h||Math.hypot(h.point.x-t.x,h.point.z-t.z)>.9)continue;last.push(t);
+{const used=new Set(lizards.map(l=>l.tree)),l=targets.filter(t=>t.kind!=='rock'&&t.x<9000&&!used.has(t)&&Math.hypot(t.x-SX,t.z-SZ)<110&&Math.hypot(t.x-SX,t.z-SZ)>14).sort((a,b)=>Math.hypot(a.x-SX,a.z-SZ)-Math.hypot(b.x-SX,b.z-SZ));
+ for(const t of l){if(nests.length>=7)break;if(![15,30,8,40,88,67,23].includes(t.id))continue; // always the same trees, so old saved games keep their nests
+  const a=Math.atan2(SX-t.x,SZ-t.z)+.5,y=t.y+2.0,dir=new V3(Math.sin(a),0,Math.cos(a)),h=[0,.05,-.05,.1,-.1].map(o=>new THREE.Raycaster(new V3(t.x+dir.x*3+dir.z*o,y,t.z+dir.z*3-dir.x*o),dir.clone().negate(),0,4).intersectObject(t.mesh).find(h=>h.instanceId===t.j)).find(h=>h);if(!h||Math.hypot(h.point.x-t.x,h.point.z-t.z)>.9)continue;
   const id=nests.length,live=id%2===1,g=new THREE.Group(),n={id,live,tree:t,g,x:h.point.x+dir.x*.42,z:h.point.z+dir.z*.42,y:y+.02,anger:0,calm:0};
   const twig=new THREE.Mesh(soft([...bone([h.point.x-dir.x*.05-n.x,.1,h.point.z-dir.z*.05-n.z],[dir.x*.12,.19,dir.z*.12],.028,.014,'#5d4a38')]),plain);n.comb=new THREE.Mesh(comb(!live),plain);n.ash=new THREE.Mesh(n.comb.geometry,ashMat);g.add(twig,n.comb,n.ash);g.scale.setScalar(1);n.comb.scale.setScalar(1.35);n.ash.scale.setScalar(1.36);g.position.set(n.x,n.y,n.z);g.traverse(m=>m.castShadow=true);near.add(g);nests.push(n)}}
 const hives=nests.filter(n=>n.live).slice(0,3),awake=n=>G.wasps.includes(n.id),standing=n=>!G.felled.includes(n.tree.id);
@@ -593,9 +601,7 @@ const lizardNear=()=>lizards.filter(l=>!l.tree&&!isFree(l)).sort((a,b)=>Math.hyp
 // ---------- greenery from the photos: ixora, sago palms, beach vines and the great round tree ----------
 const bigTree=(()=>{const away=(x,z)=>solid.every(p=>Math.hypot(p[0]-x,p[1]-z)>p[2]+5.5)&&Math.hypot(x-TOWER.x,z-TOWER.z)>25&&toVolcano(x,z)>.3&&Math.hypot(x-spring.x,z-spring.z)>8;
  const p=spots(1,3.2,16,20,48,0,away)[0]||spots(1,3.2,25,20,90,0,(x,z)=>solid.every(q=>Math.hypot(q[0]-x,q[1]-z)>q[2]+3.5)&&Math.hypot(x-TOWER.x,z-TOWER.z)>25)[0];if(!p)return null;
- const B=[[0,7.2,0,3.1],[0,9.3,0,2.2]];for(let i=0;i<8;i++)B.push([Math.cos(i*.785)*3.3,5.6+.4*(i%2),Math.sin(i*.785)*3.3,2.05]);for(let i=0;i<6;i++)B.push([Math.cos(i*1.047+.4)*2.2,8.0+.4*(i%2),Math.sin(i*1.047+.4)*2.2,1.75]);
- const trunk=[[cyl(.5,.85,1.6,9),'#5a4a3c',at(0,.7,0)],[cyl(.42,.52,2.6,9),'#635242',at(0,2.6,0)]];for(let i=0;i<5;i++){trunk.push([cyl(.14,.3,3.4,6),'#5a4a3c',at(Math.cos(i*1.257)*1.1,4.2,Math.sin(i*1.257)*1.1,Math.sin(i*1.257)*.75,0,-Math.cos(i*1.257)*.75)],[cyl(.06,.3,1.7,5),'#524336',at(Math.cos(i*1.257+.5)*.85,.12,Math.sin(i*1.257+.5)*.85,-Math.sin(i*1.257+.5)*1.1,0,Math.cos(i*1.257+.5)*1.1)])}
- const mesh=crowd(fuse(crown(B,3000*LEAFY,.72/Math.sqrt(LEAFY),.2/Math.sqrt(LEAFY),'#254519','#63913f',5),join(trunk)),sway('.0006',1),[at(p.x,p.y-.15,p.z)]);p.solid=[p.x,p.z,.95];solid.push(p.solid);return{...p,mesh}})();
+ const mesh=crowd(treeG('great'),treeMat('.0006','furrows'),[at(p.x,p.y-.15,p.z)]);mesh.customDepthMaterial=treeShade;p.solid=[p.x,p.z,.95];solid.push(p.solid);return{...p,mesh}})();
 // it steps aside if you had already built on that spot
 const showBigTree=()=>{if(!bigTree)return;const busy=[...G.build.map(b=>[b.c[0]*2.4,0,b.c[1]*2.4]),...G.benches,...bedding(),...G.torches,...(G.camp?[G.camp]:[])].some(b=>Math.hypot(b[0]-bigTree.x,b[2]-bigTree.z)<3.2);bigTree.mesh.visible=!busy;bigTree.solid[2]=busy?-9:.95};
 {const clear=(x,z)=>Math.hypot(x-TOWER.x,z-TOWER.z)>10&&Math.hypot(x-spring.x,z-spring.z)>2.5&&things.every(t=>Math.hypot(t.x-x,t.z-z)>1.2);
@@ -828,7 +834,7 @@ const fruits=[];for(const t of targets){const tall=t.m.elements[5];if(t.kind==='
  else if(t.kind==='tree'&&t.i%3===0&&tall>1)for(const p of[[1.35,2.7,.35],[.35,2.62,1.45],[-1.2,2.68,.75],[-1.1,2.7,-.85]])fruits.push({k:'bread',t,p:new V3(...p)})}
 fruits.forEach((f,i)=>{f.id=i;f.p.applyMatrix4(f.t.m)});
 const orb=(x,y,z,c)=>[new THREE.SphereGeometry(1,9,6),c,at(0,0,0,0,0,0,x,y,z)];
-const fruitM={coconut:crowd(soft([orb(.16,.2,.16,'#b98a3c')]),plain,fruits.filter(f=>f.k==='coconut').map(f=>at(f.p.x,f.p.y,f.p.z)),false),bread:crowd(soft([orb(.19,.22,.19,'#9cb04a'),[cyl(.014,.014,.26,4),'#5d4a38',at(0,.3,0)]]),plain,fruits.filter(f=>f.k==='bread').map(f=>at(f.p.x,f.p.y,f.p.z)),false)};
+const fruitM={coconut:crowd(soft([orb(.16,.2,.16,'#b98a3c')]),plain,fruits.filter(f=>f.k==='coconut').map(f=>at(f.p.x,f.p.y,f.p.z)),false),bread:crowd(soft([orb(.19,.22,.19,'#c3cf5c'),[cyl(.014,.014,.26,4),'#5d4a38',at(0,.3,0)]]),plain,fruits.filter(f=>f.k==='bread').map(f=>at(f.p.x,f.p.y,f.p.z)),false)};
 {const n={coconut:0,bread:0};for(const f of fruits)f.n=n[f.k]++}
 const hangs=f=>f.t.hp>0&&!G.picked.includes(f.id);
 let fruitSeen='',bent=0,pullT=0,pulling=false,flight=null;const falling=[],loose=[];
