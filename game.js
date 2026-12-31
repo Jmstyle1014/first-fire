@@ -1327,6 +1327,8 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const c=e.code,was
  if(G.mode==='quick'){if(c==='KeyR'&&!e.repeat||c==='Enter'||c==='KeyE')quickEnd(true);else if(lr)quickMove(lr);else if(c==='KeyG'&&!e.repeat)quickDrop(e.shiftKey);else if(c==='Escape')quickEnd();e.preventDefault();return}
  if(c==='KeyQ'||c==='KeyI'||(c==='Tab'&&G.mode==='play')||((c==='Escape'||c==='KeyE')&&G.mode==='bench')){if(!e.repeat)bench(G.mode==='play');e.preventDefault();return}
  if(G.mode==='bench'&&c==='KeyG'&&!e.repeat)return Craft.dropNow();
+ if(G.mode==='bench'&&(c==='ArrowLeft'||c==='ArrowRight')){e.preventDefault();return Craft.turn(c==='ArrowLeft'?-1:1)}
+ if(G.mode==='bench'&&c==='KeyT'&&!e.repeat)return starNow();
  if(wasPlay&&G.mode==='play'&&(c==='Escape'||c==='KeyP')&&!e.repeat){e.preventDefault();return pauseOn()}
  if(G.mode!=='play')return;keys[c]=1;if(c==='KeyE'&&!e.repeat){doing=press()}if(c==='KeyF'&&!e.repeat)place();if(/^Digit[1-8]$/.test(c))Craft.pickSlot(+c[5]-1);if(c==='KeyR'&&!e.repeat)return quickOpen('key');if(c==='KeyM'&&!e.repeat)return openMap();if(c==='Space'&&!e.repeat&&!swim&&!G.aboard)sitDown();if(c==='KeyH')say(hintText(),7);if(c==='KeyG'&&!e.repeat&&!Craft.dropHeld(e.shiftKey))say('Your hand is empty.');if(/Arrow|Space/.test(c))e.preventDefault()});
 addEventListener('keyup',e=>{if(e.code==='KeyR'&&Q?.by==='key'&&performance.now()-Q.t>260)quickEnd(true);keys[e.code]=0;if(e.code==='KeyE'||e.code==='KeyF')letGo();if(G.mode==='read')turnDir=0;if(e.code==='KeyE')doing=false;if(e.code==='Space'||(e.code==='KeyE'&&G.mode==='fish'))holding=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=0;holding=doing=pulling=false;arc.visible=false});
@@ -1346,10 +1348,13 @@ const usePad=on=>{if(on===padOn)return;padOn=on;document.body.classList.toggle('
 addEventListener('pointerdown',()=>{usePad(false);ac?.resume?.()});addEventListener('keydown',e=>{if(e.isTrusted)usePad(false)});
 const sendKey=(code,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,cancelable:true}));
 // in menus the stick jumps to the nearest button in that direction
-const menuNow=()=>['me','files','map','party','pause','bench','end','start'].map($).find(m=>m&&!m.hidden),buttonsIn=m=>[...m.querySelectorAll('button,input')].filter(b=>!b.disabled&&b.offsetParent);
+const menuNow=()=>['me','files','map','party','pause','bench','end','start'].map($).find(m=>m&&!m.hidden),buttonsIn=m=>[...m.querySelectorAll('button,input')].filter(b=>!b.disabled&&b.offsetParent&&!b.classList.contains('star'));
 const menuGo=(dx,dy)=>{const m=menuNow();if(!m)return;const all=buttonsIn(m),at_=document.activeElement;let to=null;
  if(!m.contains(at_)||!/BUTTON|INPUT/.test(at_.tagName))to=(m.id==='bench'?m.querySelector('#book .can')||m.querySelector('#book button'):m.id==='me'?m.querySelector('.who [aria-pressed=true]'):m.querySelector('.go:not([disabled])'))||all[0];else{const a=at_.getBoundingClientRect(),ax=a.x+a.width/2,ay=a.y+a.height/2;let best=1e9;for(const b of all){if(b===at_)continue;const q=b.getBoundingClientRect(),x=q.x+q.width/2-ax,y=q.y+q.height/2-ay,f=x*dx+y*dy,side=Math.abs(x*dy)+Math.abs(y*dx);if(f<4)continue;const d=f+side*2.2+(dx&&Math.abs(y)>(q.height+a.height)/2?1e3:0);if(d<best){best=d;to=b}}}
  if(to){to.focus({preventScroll:true});to.scrollIntoView({block:'nearest'});tick(500,.04,.06);padCursor()}};
+// mark the recipe you point at (or have chosen) as a favourite
+const starNow=()=>{const id=(document.querySelector('#book div:hover>[data-r]')||document.activeElement?.closest?.('[data-r]'))?.dataset.r;if(id&&Craft.known.has(id)){Craft.star(id);if(padOn&&!$('bench').contains(document.activeElement))bookFocus()}else tick(150,.08,.12)};
+const bookFocus=()=>{($('book').querySelector('[data-r]')||$('cats').children[2])?.focus({preventScroll:true});padCursor()};
 const padCursor=()=>{const f=document.activeElement;if(G.mode==='bench'&&f?.closest('#bench')){const q=f.getBoundingClientRect();$('cursor').style.transform=`translate(${q.x+q.width/2-14}px,${q.y+q.height/2-40}px)`}};
 const padStep=dt=>{let g=null;try{g=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected)}catch{}
  const b=i=>!!g&&(g.buttons[i]?.pressed||g.buttons[i]?.value>.5),ax=i=>{const v=g?.axes[i]||0;return Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82};
@@ -1360,7 +1365,7 @@ const padStep=dt=>{let g=null;try{g=[...(navigator.getGamepads?.()||[])].find(p=
   const dx=(now.right?1:0)-(now.left?1:0),dy=(now.down?1:0)-(now.up?1:0);if(dx||dy){if((padWait-=dt)<=0){menuGo(dy?0:dx,dy);padWait=(was.left||was.right||was.up||was.down)?.13:.38}}else padWait=0;
   if(hit('a')||(hit('start')&&m!=='bench'&&m!=='pause')){const f=document.activeElement;if(f?.tagName==='BUTTON'&&menuNow().contains(f)){f.click();if(m==='bench')padCursor()}else menuGo(0,1)}
   if(m!=='bench'&&menuNow()&&(hit('b')||(m==='pause'&&(hit('start')||hit('chart')))))return menuBack();
-  if(m==='bench'&&hit('x'))Craft.dropNow();if(m==='bench'&&(hit('b')||hit('y')))sendKey('Escape',true);return}
+  if(m==='bench'&&(hit('l')||hit('r'))&&!$('bench').classList.contains('box')){Craft.turn(now.l?-1:1);bookFocus()}if(m==='bench'&&hit('rt'))starNow();if(m==='bench'&&hit('x'))Craft.dropNow();if(m==='bench'&&(hit('b')||hit('y')))sendKey('Escape',true);return}
  if(m==='quick'){const sx=ax(2),dx=(now.right||sx>.5?1:0)-(now.left||sx<-.5?1:0);if(dx){if((padWait-=dt)<=0){quickMove(dx);padWait=was.moving?.13:.34}now.moving=1}else padWait=0;
   if(bump){const o=bump==='l'?'r':'l';if(hit(o))quickMove(o==='r'?1:-1);if(!now[bump]){bump=null;return quickEnd(true)}}if(hit('a')){bump=null;return quickEnd(true)}if(hit('b')){bump=null;return quickEnd()}if(hit('x'))quickDrop();return}
  if(m==='play'){const l=Math.hypot(lx,ly);let mx=lx,my=ly;if(!l&&(b(12)||b(13)||b(14)||b(15))){mx=(b(15)?1:0)-(b(14)?1:0);my=(b(13)?1:0)-(b(12)?1:0)}if(mx||my)padMove={dx:mx,dy:my};
