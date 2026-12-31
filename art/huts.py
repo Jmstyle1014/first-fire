@@ -82,6 +82,18 @@ def logs(t):
             y=.12+.215*r;k=0
             if h is None and r==8:b=A([b[0],0,.35])
             tube(t,a-d*(.2+R.uniform(0,.08))+[0,y+(.05 if h is None else 0),0],b+d*(.2 if h else .02)+[0,y+(.05 if h is None else 0),0],.118,.108,['#c79c72','#d6aa7c','#b88f68'][R.randint(3)],7,'#d6ae7c')
+def daub(t):                                        # canes with clay pressed over them by hand, open to the eaves
+    for a,b,h,n in WALLS:
+        a,b,n=A(a,float),A(b,float),A(n,float);d=b-a;m,rows=18,9;hi=1.30
+        for f in(1,-1):
+            V=[];N=[];K=[];T=[]
+            for r in range(rows+1):
+                for i in range(m+1):
+                    y=hi*r/rows*(1+.02*np.sin(i*1.3));w=.055+.016*np.sin(i*1.7+r*2.1)*np.sin(r*1.4+i*.6)-.018*(r==rows);V.append(a+d*i/m+[0,y,0]+n*f*w);N.append(unit(n*f+d/np.linalg.norm(d)*.28*np.cos(i*1.7+r*2.1)+A([0,.22*np.cos(r*1.4+i*.6)+(.7 if r==rows else 0),0])));K.append(rgb('#cf9268')*(1.+.07*np.sin(i*2.3+r*3.1))*(1 if .16<y/hi<.88 or f<0 else .80))
+            for r in range(rows):
+                for i in range(m):q=r*(m+1)+i;T+=[[q,q+1,q+m+2],[q,q+m+2,q+m+1]]
+            t.add(V,N,K,np.tile(CORE,(len(V),1)),T)
+        V=[];q=[a+n*.05+[0,hi-.01,0],b+n*.05+[0,hi-.01,0],b-n*.05+[0,hi-.01,0],a-n*.05+[0,hi-.01,0]];plank(t,q,[0,1,0],'#b87d57')
 def bed(t,c1,c2,pillow):
     for x in(-1.05,1.05):
         for z in(-.30,-1.0):tube(t,[x,-.1,z],[x,.36,z],.05,.05,'#7a5c40',6,'#d9b382')
@@ -117,7 +129,23 @@ def jo_home(t):
     tube(t,[-W2-.55,-.1,D2_-.1],[-W2-.55,.42,D2_-.1],.21,.19,'#6d5138',9,'#d9b382')                          # chopping block
     tube(t,[-1.05,-.05,.75],[-1.05,.40,.75],.17,.16,'#7a5c40',9,'#d9b382')                                       # a stool
     for i in range(5):lump(t,[-W2+.13,1.02-.02*i,.55-.13*i],[.05,.10,.05],'#e0b93a',6)                           # bananas, of course
+def pot_(t,c,r,col,lip=None):                       # a round clay pot, turned on its own axis
+    P=[(.55,0),(.92,.35),(1.,.75),(.86,1.15),(.56,1.42),(.62,1.62),(.50,1.62),(.42,1.35)];m=12;V=[];N=[];T=[]
+    for i,(x,y) in enumerate(P):
+        x2,y2=P[min(i+1,7)];x1,y1=P[max(i-1,0)]
+        for j in range(m):w=j*2*np.pi/m;V.append(A(c)+A([np.cos(w)*x,y,np.sin(w)*x])*r);N.append(unit([np.cos(w)*(y2-y1),x1-x2,np.sin(w)*(y2-y1)]))
+    for i in range(7):
+        for j in range(m):k=(j+1)%m;T+=[[i*m+j,i*m+m+j,i*m+m+k],[i*m+j,i*m+m+k,i*m+k]]
+    K=np.tile(rgb(col)*R.uniform(.9,1.1),(len(V),1));K[3*m:4*m]*=.62;K[-m:]*=.4;t.add(V,N,K,np.tile(CORE,(len(V),1)),T)
+def odile_home(t):
+    bed(t,'#c9a24a','#b0453a','#efe3c8')
+    plank(t,[[-1.50,1.36,-1.16],[1.50,1.36,-1.16],[1.50,1.36,-.86],[-1.50,1.36,-.86]],[0,1,0],'#a98058');tube(t,[-1.55,1.335,-.86],[1.55,1.335,-.86],.028,.028,'#d0a67a',5,'#d9b382')
+    for i,(x,r,c) in enumerate(((-1.25,.10,'#b5613b'),(-.86,.075,'#a4502f'),(-.52,.10,'#c4774a'),(-.1,.085,'#8f452c'),(.32,.11,'#b5613b'),(.74,.075,'#c4774a'),(1.14,.10,'#a4502f'))):pot_(t,[x,1.365,-1.01],r,c)
+    for x,z,r,c in((-W2-.34,D2_-.2,.23,'#b5613b'),(-W2-.38,D2_-.85,.17,'#c4774a'),(W2+.34,D2_-.15,.19,'#a4502f')):pot_(t,[x,0,z],r,c)
+    for k in range(4):leafcard(t,[W2+.34,.52,D2_-.15],[.3*np.cos(k*1.6),1,.3*np.sin(k*1.6)],[np.sin(k*1.6),0,-np.cos(k*1.6)],[np.cos(k*1.6),.3,np.sin(k*1.6)],.5,.2,'#4f7d33','#86ad4a',1)
+    for i in range(6):leafcard(t,[-1.3+i*.5,FRONT-.2,D2_+.02],[0,-1,.02],[np.cos(i),0,np.sin(i)],[np.sin(i),.1,np.cos(i)],.36,.12,['#7d8f4a','#a9543f','#5f8a3a'][i%3],'#8fae55',2)
 steps('iola',[marks,posts(.075,'#e0b98a'),frame(.065,'#e6c493'),wattle,roof('#a88b48','#c9ad66','#8f7a3e'),iola_home],.62)
 steps('josiah',[marks,posts(.115,'#c79a70'),frame(.09,'#d0a67a'),logs,roof('#7f8a45','#a89a55','#8f7a3e'),jo_home],.62)
+steps('odile',[marks,posts(.09,'#d3a67a'),frame(.075,'#dcb283'),daub,roof('#9a8f48','#c2ab62','#8f7a3e'),odile_home],.62)
 open(HERE+'/../huts.js','w').write('// The village homes. Made in Blender by art/huts.py, do not edit by hand.\nwindow.HUTS='+json.dumps(OUT,separators=(',',':'))+';\n')
 print('huts.js',os.path.getsize(HERE+'/../huts.js'),[OUT[k]['parts'] for k in OUT]);bpy.ops.wm.save_as_mainfile(filepath=HERE+'/huts.blend',compress=True)
