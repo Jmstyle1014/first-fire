@@ -16,13 +16,14 @@ button:hover{background:#fff}:focus-visible{outline:3px solid var(--ember);outli
 kbd{font:700 13px/1 inherit;font-family:inherit;border:1.5px solid currentColor;border-radius:5px;padding:2px 6px;margin-right:6px}
 #hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
 #goal{position:absolute;left:20px;top:16px;color:#fff;text-shadow:0 1px 5px #0009;width:min(290px,60vw)}
-#goal b{font-size:22px;line-height:1.15;display:block}
+#goal b{font-size:18px;line-height:1.15;display:block}
 #day{height:8px;border-radius:4px;background:#0005;margin-top:8px;overflow:hidden}#day i{display:block;height:100%;background:#ffc45c}
-#goal small{font-size:14px}
-#tr{position:absolute;right:16px;top:16px;display:flex;gap:8px}
-#lay{touch-action:none}#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 3px #000}
-#act{position:absolute;left:50%;top:58%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center}
-#say{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 32px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;text-align:center;transition:opacity .4s}
+#goal small{font-size:13px}
+#side{position:absolute;right:14px;top:14px;width:min(290px,46vw);display:flex;flex-direction:column;align-items:flex-end;gap:8px}#tr{display:flex;gap:6px;transition:opacity .6s}#tr button{width:42px;min-height:42px;padding:0;background:#2a211c99;border-radius:50%;display:grid;place-items:center}#tr button:hover{background:#2a211c}#tr svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#goal b,#day,#when,#vit>div,#bag{transition:opacity .6s}.calm #goal b,.calm #day,.calm #when,.calm #vit>div:not(.low),.calm #bag{opacity:0}.calm #tr{opacity:.25}@media(pointer:coarse){.calm #bag{opacity:.3}}
+#lay{touch-action:none}#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;opacity:.8;border-radius:50%;background:#fff;box-shadow:0 0 3px #000}
+#act{position:absolute;right:14px;bottom:92px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}#act button{font-size:15px;min-height:38px;padding:0 13px;background:#2a211ccc;color:#fff}#act button.go{background:var(--ember)}@media(pointer:coarse){#act button{min-height:50px;padding:0 18px}}
+#say{max-width:100%;background:#2a211cb8;color:#fff;padding:7px 11px;border-radius:9px;font-size:15px;line-height:1.35;transition:opacity .4s}
 #bag{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;max-width:calc(100% - 12px)}
 #bar{display:flex;gap:4px;padding:5px;border-radius:12px;background:#2a211ccc}
 .slot{position:relative;width:52px;height:52px;min-height:0;padding:0;border-radius:7px;background:#dccfb8;box-shadow:inset 0 2px 0 #b9a88b,inset 0 -2px 0 #f3ead9;display:grid;place-items:center;flex:none;touch-action:none}
@@ -30,8 +31,8 @@ kbd{font:700 13px/1 inherit;font-family:inherit;border:1.5px solid currentColor;
 .slot u{position:absolute;left:4px;top:1px;font-size:13px;text-decoration:none;opacity:.65}.slot.sel{outline:3px solid var(--ember);outline-offset:-1px;background:#f7ecd6}
 .slot.big{width:72px;height:72px}.slot.big svg{width:56px;height:56px}.slot.ok{background:#ffdf9e;outline:3px solid #e39a2c}.slot.ghost svg{opacity:.3}
 #cursor{position:fixed;left:0;top:0;width:52px;height:52px;z-index:9;pointer-events:none}#cursor svg{width:48px;height:48px;filter:drop-shadow(0 4px 3px #0006)}#cursor em{position:absolute;right:0;bottom:0;font:700 16px/1 "Familjen Grotesk",sans-serif;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff}
-#feed{position:absolute;right:18px;bottom:96px;text-align:right;color:#fff;font-weight:600;text-shadow:0 1px 4px #000}#feed div{animation:up 2.2s forwards}@keyframes up{0%{opacity:0;transform:translateY(8px)}12%,70%{opacity:1;transform:none}100%{opacity:0}}
-#hits{width:120px;height:8px;border-radius:4px;background:#0006;overflow:hidden}#hits i{display:block;height:100%;background:#fff}
+#feed{text-align:right;color:#fff;font-weight:600;font-size:15px;text-shadow:0 1px 4px #000}#feed div{animation:up 2.2s forwards}@keyframes up{0%{opacity:0;transform:translateY(8px)}12%,70%{opacity:1;transform:none}100%{opacity:0}}
+#hits{width:110px;height:6px;border-radius:4px;background:#0006;overflow:hidden}#hits i{display:block;height:100%;background:#fff}
 .card{position:fixed;inset:0;margin:auto;width:min(620px,calc(100% - 24px));height:max-content;max-height:calc(100% - 24px);overflow:auto;background:var(--paper);border-radius:16px;padding:24px 28px}
 h1{font-size:clamp(38px,8vw,60px);line-height:1;margin:0 0 12px;letter-spacing:-.02em}h2{font-size:27px;line-height:1.1;margin:0 0 6px}h3{font-size:18px;margin:18px 0 4px}p{margin:0 0 12px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -47,7 +48,7 @@ h1{font-size:clamp(38px,8vw,60px);line-height:1;margin:0 0 12px;letter-spacing:-
 #work .row{justify-content:center;flex-wrap:nowrap}#work .row button{flex:1;min-height:60px;background:var(--soft)}
 #stick{position:fixed;width:110px;height:110px;border-radius:50%;background:#fff3;border:2px solid #fff8;pointer-events:none}#stick i{position:absolute;left:32px;top:32px;width:42px;height:42px;border-radius:50%;background:#fffc}
 @media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}#bench{padding:14px}}
-@media(max-width:620px){.slot{width:min(52px,calc((100vw - 56px)/8));height:min(52px,calc((100vw - 56px)/8))}.slot svg{width:80%;height:80%}#pack .slot,#belt .slot,#chest .slot{width:calc((100vw - 94px)/8);height:calc((100vw - 94px)/8)}#grid .slot{width:52px;height:52px}#bag{flex-direction:column-reverse;gap:8px}#say{bottom:148px;font-size:15px}#feed{bottom:200px}.card{padding:20px 18px}#hud kbd{display:none}#tr button{padding:0 11px}#goal{left:14px;width:calc(100vw - 210px)}#goal b{font-size:18px}#result{min-height:96px}}
+@media(max-width:620px){.slot{width:min(52px,calc((100vw - 56px)/8));height:min(52px,calc((100vw - 56px)/8))}.slot svg{width:80%;height:80%}#pack .slot,#belt .slot,#chest .slot{width:calc((100vw - 94px)/8);height:calc((100vw - 94px)/8)}#grid .slot{width:52px;height:52px}#bag{flex-direction:column-reverse;gap:8px;align-items:flex-start}#act{bottom:78px}#say{font-size:14px}.card{padding:20px 18px}#hud kbd{display:none}#goal{left:14px;width:42vw}#goal b{font-size:16px}#result{min-height:96px}}
 @media(prefers-reduced-motion:reduce){#feed div{animation-timing-function:step-end}}
 @media(pointer:coarse){button kbd{display:none}}
 body.pad button kbd{display:inline-block}body.pad kbd[data-p]{font-size:0}body.pad kbd[data-p]::after{content:attr(data-p);font-size:13px}body.pad button:focus{outline:4px solid #ff8a2c;outline-offset:2px}
@@ -57,6 +58,8 @@ body.pad button kbd{display:inline-block}body.pad kbd[data-p]{font-size:0}body.p
 #vit{display:grid;gap:5px;margin-top:8px;width:min(150px,38vw)}#vit div{display:flex;align-items:center;gap:7px}#vit svg{width:18px;height:18px;flex:none;filter:drop-shadow(0 1px 2px #0008)}#vit span{flex:1;height:8px;border-radius:4px;background:#0006;overflow:hidden}#vit i{display:block;height:100%}#vit div[hidden]{display:none}#vit .low span{outline:2px solid #fff}
 #black{position:fixed;inset:0;background:#07080f;opacity:0;pointer-events:none;transition:opacity .9s;display:grid;place-content:center;color:#fff;font-size:30px;font-weight:700}
 #end .row{margin-top:6px}
+#map{width:min(900px,calc(100% - 20px));padding:16px 20px}#mapcols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px 20px}#mcan{position:static;width:100%;height:auto;max-height:calc(100vh - 110px);aspect-ratio:1;object-fit:contain;border-radius:10px;background:#d9c49a;touch-action:auto}#mgoal{font-size:16px;margin:0 0 8px}#mkey{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:3px 10px;font-size:14px}#mkey div{display:flex;gap:7px;align-items:center}#mkey i{width:13px;height:13px;border-radius:50%;border:2px solid #2a211c;flex:none}#fnl{display:flex;flex-wrap:wrap;gap:5px;font-size:14px}#fnl span{background:var(--soft);border-radius:7px;padding:3px 8px}#fnl .no{opacity:.5}
+@media(max-width:620px){#mapcols{grid-template-columns:minmax(0,1fr)}#mcan{max-height:52vh}}
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.top h2{margin:0}#keys2{margin:0}
 .file{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:10px;background:var(--soft);margin-top:8px}.file.now{outline:3px solid var(--ember)}.file div:first-child{flex:1 1 200px}.file b{display:block;font-size:19px;line-height:1.2}.file span{font-size:15px}.file .row{gap:6px}.file button{min-height:44px;padding:0 13px}.file .sure{background:#8c1d10;color:#fff}
 #me{width:min(760px,calc(100% - 20px))}#mcols{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 22px}#mview{position:static;width:230px;height:318px;border-radius:12px;background:linear-gradient(#f3c48b,#d99a6c 70%,#4b3d38 70%);touch-action:none}#mname{font-weight:600;display:flex;align-items:center;gap:10px;margin-bottom:6px}#mname input{font:600 17px/1.2 "Familjen Grotesk",system-ui,sans-serif;color:var(--ink);background:#fff;border:2px solid #b9a88b;border-radius:8px;padding:9px 10px;width:100%;max-width:240px;user-select:text;-webkit-user-select:text}
@@ -71,10 +74,9 @@ body.pad button kbd{display:inline-block}body.pad kbd[data-p]{font-size:0}body.p
  <div id="goal"><b id="aim">Make fire before night</b><div id="day" role="progressbar" aria-label="Daylight left"><i></i></div><small id="when">Afternoon</small>
  <div id="vit"><div id="v-health" role="img"><svg viewBox="0 0 20 20"><path d="M10 18 2 10a4.6 4.6 0 0 1 8-6 4.6 4.6 0 0 1 8 6z" fill="#ff6a55"/></svg><span><i style="background:#ff6a55"></i></span></div><div id="v-water" role="img"><svg viewBox="0 0 20 20"><path d="M10 1c5 7 6 9 6 12a6 6 0 0 1-12 0c0-3 1-5 6-12z" fill="#6cc4e8"/></svg><span><i style="background:#6cc4e8"></i></span></div><div id="v-food" role="img"><svg viewBox="0 0 20 20"><path d="M3 9h14c0 5-3 8-7 8s-7-3-7-8zm3-2q-2-3 0-5m4 5q-2-3 0-5m4 5q-2-3 0-5" fill="#f0b04a" stroke="#f0b04a"/></svg><span><i style="background:#f0b04a"></i></span></div><div id="v-air" role="img" hidden><svg viewBox="0 0 20 20"><circle cx="8" cy="12" r="6" fill="none" stroke="#e8fbff" stroke-width="2"/><circle cx="15" cy="5" r="3" fill="none" stroke="#e8fbff" stroke-width="2"/></svg><span><i style="background:#e8fbff"></i></span></div></div></div>
  <div id="dot"></div>
- <div id="tr"><button id="hint"><kbd data-p="Select">H</kbd>Think</button><button id="stop"><kbd data-p="Start">P</kbd>Pause</button></div>
+ <div id="side"><div id="tr"><button id="maps" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button id="stop" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  <div id="say" role="status" style="opacity:0"></div><div id="feed" aria-live="polite"></div></div>
  <div id="act"><div id="hits" hidden><i></i></div><button id="take" hidden></button><button id="lay" class="go" hidden></button></div>
- <div id="feed" aria-live="polite"></div>
- <div id="say" role="status" style="opacity:0"></div>
  <div id="bag"><div id="bar" role="toolbar" aria-label="Hotbar"></div><button id="ideas" class="go"><kbd data-p="Y">Q</kbd>Craft</button></div>
 </div>
 <div id="quick" hidden role="listbox" aria-label="Choose an item"><b id="qn"></b><div id="qrow"></div><small id="qh"></small><div class="row"><button id="qd1">Drop one</button><button id="qda">Drop all</button><button id="qx">Close</button></div></div>
@@ -91,10 +93,12 @@ body.pad button kbd{display:inline-block}body.pad kbd[data-p]{font-size:0}body.p
  <p>You wake on black sand, cracking out of a shell of volcanic ash. It feels like you slept for thousands of years. There are no roads, no boats and no lights.</p>
  <p>The sun is going down. <b>Gather, craft tools, chop trees and build a fire before night.</b> After that: find water, find food, and build a home.</p>
  <div class="keys" id="keys"></div>
- <div class="row"><button id="play" class="go" disabled>Loading the island…</button><button id="full2" hidden>Full screen</button><button id="newgame" hidden>Start a new game</button><button id="files1" class="soft">Save files</button><button id="me1" class="soft">Your character</button></div></div>
+ <div class="row"><button id="play" class="go" disabled>Loading the island…</button><button id="full2" class="soft" hidden>Full screen</button><button id="newgame" class="soft" hidden>Start a new game</button><button id="files1" class="soft">Save files</button><button id="me1" class="soft">Your character</button></div></div>
 <div id="pause" class="card" hidden role="dialog" aria-labelledby="ph"><h2 id="ph">Paused</h2><p id="pw"></p>
- <div class="menu"><button id="goon" class="go">Continue</button><button id="files2" class="soft">Save files</button><button id="me2" class="soft">Your character</button><button id="mute" class="soft" aria-pressed="false">Sound on</button><button id="full" class="soft" hidden>Full screen</button><button id="leave" class="soft">Save and go to title</button></div>
+ <div class="menu"><button id="goon" class="go">Continue</button><button id="maps2" class="soft">Map</button><button id="hint" class="soft">Give me a hint</button><button id="files2" class="soft">Save files</button><button id="me2" class="soft">Your character</button><button id="mute" class="soft" aria-pressed="false">Sound on</button><button id="full" class="soft" hidden>Full screen</button><button id="leave" class="soft">Save and go to title</button></div>
  <h3>Controls</h3><div class="keys" id="keys2"></div></div>
+<div id="map" class="card" hidden role="dialog" aria-labelledby="mph"><div class="top"><h2 id="mph">Your map</h2><span class="row" style="flex-wrap:nowrap"><button id="mzoom" class="soft">Closer</button><button id="mback" class="go">Close</button></span></div>
+ <div id="mapcols"><canvas id="mcan" width="640" height="640" role="img" aria-label="Map of the places you have explored"></canvas><div><p id="mgoal"></p><div id="mkey"></div><h3 id="fnh"></h3><div id="fnl"></div></div></div></div>
 <div id="files" class="card" hidden role="dialog" aria-labelledby="fh"><div class="top"><h2 id="fh">Save files</h2><button id="fback" class="go">Back</button></div><p id="fm" role="status"></p><div id="flist"></div></div>
 <div id="me" class="card" hidden role="dialog" aria-labelledby="mh"><div class="top"><h2 id="mh">Your character</h2><button id="mdone" class="go">Done</button></div>
  <div id="mcols"><canvas id="mview" width="260" height="360" role="img" aria-label="Your character"></canvas><div><label id="mname">Name <input id="myname" maxlength="16" autocomplete="off" spellcheck="false" placeholder="No name yet"></label><div id="mopts"></div><button id="mrand" class="soft">Surprise me</button></div></div></div>
