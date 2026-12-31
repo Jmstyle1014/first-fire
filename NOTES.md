@@ -84,6 +84,7 @@
 - Wake the other three sleepers, each with a skill.
 - Blender: Josiah runs smoothly on the Retroid (checked by the player). Iola is done too. The player's character is done too, with a Female / Male choice (`G.me.body`; old saves start as Female). Next candidate: trees. Save points: `02f48c3` old Josiah, `2c60d86` old Iola, `d88e9c3` old player character.
 - Blender world, step 1 of 6 DONE: trees and palms. Trees, fruit, lizards and nests stand where they did (nest trees are now a fixed list). Save point before it: `d9d3bce`. Next steps: bushes and plants, rocks and tower, tools and items, buildings and canoe, animals. Not yet tried on the real Retroid.
+- FIXED: spinning heads (seen in the player's video). The animation mixer only writes a bone when its pose changes, so anything added on top (glance, blink, holding) must first be undone. `actor` keeps the clean pose in `clean`. A new bone that gets an extra turn must be listed there.
 - Clay pots, garden.
 
 ## Save points
