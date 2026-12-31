@@ -128,7 +128,7 @@ let landG;
  const m=new THREE.MeshLambertMaterial();m.onBeforeCompile=s=>{s.uniforms.time=U.time;s.uniforms.night=U.night;s.uniforms.sandB=BUMP.sand;s.uniforms.floorB=BUMP.floor;s.uniforms.patchB=BUMP.patch;s.vertexShader='varying vec3 vP;varying float up;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;up=normal.y;');
   s.fragmentShader='uniform float time,night;uniform sampler2D sandB,floorB,patchB;varying vec3 vP;varying float up;\n'+NOISE+s.fragmentShader.replace('#include <color_fragment>',`
    vec2 pt=texture2D(patchB,vP.xz/600.+.5).xy;float big=pt.x,mid=ns(vP.xz*.6);float g=smoothstep(2.05,3.0,vP.y+big*1.5+mid*.9-.8);
-   vec4 fT=texture2D(floorB,vP.xz*.64)*2.-1.,sU=texture2D(sandB,mat2(.8,.6,-.6,.8)*vP.xz*.21+.3);float gr=clamp(.5+fT.x*.55+fT.y*.4+(sU.b-.5)*.5,0.,1.),fin=mix(gr,clamp(.5+fT.z*.5+fT.w*.35+(sU.b-.5)*.4,0.,1.),g);
+   vec4 fT=texture2D(floorB,vP.xz*.64)*2.-1.,sU=texture2D(sandB,mat2(.8,.6,-.6,.8)*vP.xz*.21+.3);float gr=clamp(.5+fT.x*.55+fT.y*.4+(sU.b-.5)*.5,0.,1.),fin=mix(gr,clamp(.5+fT.z*.5+fT.w*.35+(sU.b-.5)*.4,0.,1.),g);fin=mix(fin,.35*fin+.65*smoothstep(.2,.8,sU.b),g*.8);
    float rip=sin((vP.y*22.)+mid*5.)*.5+.5;
    vec3 sand=mix(vec3(.105,.095,.092),vec3(.165,.145,.13),mid*.6+fin*.3)*(.8+.42*gr)*(.92+.12*rip);
    sand=mix(vec3(.035,.036,.042),sand,smoothstep(.25,.95,vP.y+mid*.25));
@@ -138,7 +138,7 @@ let landG;
    col=mix(col,vec3(.15,.135,.125)*(.7+.6*fin),smoothstep(.86,.74,up));
    if(vP.y<.0){float deep_=smoothstep(-.3,-1.6,vP.y);vec3 bed=mix(vec3(.10,.095,.085),vec3(.42,.37,.27),smoothstep(.3,.7,big*.6+mid*.4))*(.8+.3*fin)*(.92+.1*sin(vP.x*3.+mid*7.+vP.z*2.));col=mix(col,bed,deep_);
     float a1=ns(vP.xz*1.1+time*.32),a2=ns(vP.xz*1.25+vec2(5.,9.)-time*.27);col*=1.+pow(1.-abs(a1-a2),16.)*1.5*deep_*smoothstep(-10.,-3.,vP.y)*(1.-night);}
-   diffuseColor.rgb=col;`).replace('#include <normal_fragment_maps>',LEAN+`{vec2 a=fT.xy*.62+(sU.yx*2.-1.)*.4,b=fT.zw*.95;a=mix(a,b,g)*mix(.25,1.,smoothstep(45.,7.,length(vViewPosition)));lean=vec3(a.x,0.,a.y);}`+TILT)};
+   diffuseColor.rgb=col;`).replace('#include <normal_fragment_maps>',LEAN+`{vec2 a=fT.xy*.62+(sU.yx*2.-1.)*.4,b=fT.zw*.5;a=mix(a,b,g)*mix(.25,1.,smoothstep(45.,7.,length(vViewPosition)));lean=vec3(a.x,0.,a.y);}`+TILT)};
  const mesh=new THREE.Mesh(g,m);mesh.receiveShadow=true;near.add(mesh)}
 
 // ---------- the volcano and the rest of the island, far away ----------
@@ -213,9 +213,22 @@ const LEAFY=touch?.36:.72;                                      // fewer leaves 
  const bl=spots(130,3,60,12,200,2.4),bm=bl.map(p=>at(p.x,p.y-.05,p.z,0,rnd()*6.3,0,between(.6,1.6),between(.5,1.3)));plants.push({l:bl,ms:bm,m:crowd(b,sway('.01',1),bm),wide:.6})}
 // boulders
 {const l=spots(34,-.5,9,7,140,3);const s=l.map(p=>{const r=between(.4,1.7);solid.push(p.solid=[p.x,p.z,r*.95]);return at(p.x,p.y+r*.15,p.z,rnd()*3,rnd()*6,rnd()*3,r,r*.75,r)});hittable('rock',crowd(boulderG('#5a5557'),stoneMat,s),l,s)}
-// green grass
-{const parts=[];for(let i=0;i<6;i++){const g=new THREE.BufferGeometry(),h=.28+.09*(i%3),a=i*1.1,w=.022,l=.12;g.setAttribute('position',new THREE.Float32BufferAttribute([-w,0,0,w,0,0,l,h,0],3));parts.push([g,i%2?'#6f9a38':'#4d7a2c',at(Math.cos(a)*.07,0,Math.sin(a)*.07,0,a,0)])}
- const l=spots(touch?2500:8000,3.0,30,2,62,0),ms=l.map(p=>at(p.x,p.y-.02,p.z,0,rnd()*6.3,0,between(.7,1.7)));plants.push({l,ms,m:crowd(join(parts),sway('.5'),ms,false)})}
+// green grass: bent blades, dark at the roots and bright at the tips, so a field looks deep
+const tuft=(n,tall,far_)=>{const P=[],N=[],K=[],c=['#1d3512','#56832f','#a9c25c'].map(C);for(let i=0;i<n;i++){const a=i*2.4,h=tall*(.62+.38*((i*5%n)/n)),b=.03+.05*(i%3),x=Math.cos(a)*b,z=Math.sin(a)*b,t=a+.9*(i%2),l=h*(.22+.2*(i%3)),w=.017,sx=-Math.sin(t)*w,sz=Math.cos(t)*w,dx=Math.cos(t)*l,dz=Math.sin(t)*l;
+  const v=(f,q,k)=>{P.push(x+dx*f*f+sx*q,h*f,z+dz*f*f+sz*q);N.push(dx*.5,1,dz*.5);const m=c[k];K.push(m.r,m.g,m.b)};if(far_){v(0,-1.3,0);v(0,1.3,0);v(1,0,2);continue}v(0,-1,0);v(0,1,0);v(.55,.8,1);v(0,-1,0);v(.55,.8,1);v(.55,-.8,1);v(.55,-.8,1);v(.55,.8,1);v(1,0,2)}
+ const g=new THREE.BufferGeometry();for(const[k,A]of[['position',P],['normal',N],['color',K]])g.setAttribute(k,new THREE.Float32BufferAttribute(A,3));return g};
+{const l=spots(touch?2500:8000,3.0,30,2,62,0),ms=l.map(p=>at(p.x,p.y-.02,p.z,0,rnd()*6.3,0,between(.7,1.7)));plants.push({l,ms,m:crowd(tuft(5,.4,1),sway('.5',1),ms,false)})}
+// tall grass that travels with you: tufts left behind are planted again in front, so you always walk through a field
+const FIELD=touch?16:24,meadow=(()=>{const n=touch?1300:3600,m=sway('.3',1),old=m.onBeforeCompile;m.customProgramCacheKey=()=>'meadow';m.onBeforeCompile=s=>{old(s);s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
+ {vec3 o=instanceMatrix[3].xyz;vec2 q=o.xz-cameraPosition.xz;float d=length(q),b=transformed.y*transformed.y;mvPosition.xyz=mix(o,mvPosition.xyz,1.-smoothstep(${(FIELD*.36).toFixed(1)},${(FIELD*.49).toFixed(1)},d));
+ if(cameraPosition.y-o.y<2.2)mvPosition.xz+=q/max(d,.05)*b*2.2*(1.-smoothstep(.1,1.15,d));}
+ mvPosition=viewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`)};
+ const M=crowd(tuft(touch?5:6,.62),m,Array.from({length:n},()=>new THREE.Matrix4().makeScale(0,0,0)),false),L=Array.from({length:n},(_,i)=>({a:chance(i,101)*FIELD,b:chance(i,102)*FIELD,t:chance(i,103)*6.3,s:.65+.6*chance(i,104),x:1e9,z:1e9})),none=new THREE.Matrix4().makeScale(0,0,0),pd=BUMP.patch.value.image.data;
+ let px=1e9,pz=1e9;
+ const grows=(x,z)=>{const y=ground(x,z),k=((Math.floor((z/HALF/2+.5)*TEX)*TEX+Math.floor((x/HALF/2+.5)*TEX))*4),big=pd[k]/255,ash=pd[k+1]/255;if(!(y>2.2)||y+big*1.5-.35<2.75)return 0;if(Math.abs(ground(x+.5,z)-y)>.42||Math.abs(ground(x,z+.5)-y)>.42)return 0;
+  if(FL.size&&FL.has(kk(cellOf(x),cellOf(z))))return 0;for(const s of solid)if(s[2]>0&&Math.abs(s[0]-x)<s[2]+.25&&Math.abs(s[1]-z)<s[2]+.25)return 0;for(const t of things)if(Math.abs(t.x-x)<.55&&Math.abs(t.z-z)<.55)return 0;for(const l of lizards)if(!l.tree&&Math.abs(l.x-x)<.7&&Math.abs(l.z-z)<.7)return 0;for(const l of loose)if(Math.abs(l.x-x)<.5&&Math.abs(l.z-z)<.5)return 0;for(const b of G.beds)if(Math.hypot(b[0]-x,b[2]-z)<1.2)return 0;
+  return clamp(.45+big*.95-(ash>.66?.35:0),.3,1.25)};
+ return{mesh:M,again(){px=1e9;for(const p of L)p.x=1e9},step(){if(Math.abs(G.x-px)<.4&&Math.abs(G.z-pz)<.4)return;px=G.x;pz=G.z;let some=false;L.forEach((p,i)=>{const x=p.a+FIELD*Math.round((px-p.a)/FIELD),z=p.b+FIELD*Math.round((pz-p.b)/FIELD);if(x===p.x&&z===p.z)return;p.x=x;p.z=z;some=true;const h=Math.abs(x)<HALF-2&&Math.abs(z)<HALF-2?grows(x,z):0;M.setMatrixAt(i,h?at(x,ground(x,z)-.03,z,0,p.t,0,p.s,p.s*h,p.s):none)});if(some)M.instanceMatrix.needsUpdate=true}}})();
 // the sleepers: people still inside their shells of ash
 const sleepers=[];let sleepMesh,sleepM;
 const SKIN='#6f5343',HAIR='#1f1613',CLOTH='#3d7f88',TRIM='#d9a441',ASH='#8f8781';
@@ -298,7 +311,7 @@ const phantom=new THREE.Mesh(LOOK.bench,new THREE.MeshBasicMaterial({transparent
 const benchMeshes=[0,1,2,3].map(()=>{const m=new THREE.Mesh(LOOK.bench,plain);m.visible=false;m.castShadow=m.receiveShadow=true;near.add(m);return m});
 const torchMeshes=Array.from({length:16},()=>{const m=new THREE.Mesh(LOOK.torch,plain),f=makeFlame(.24);f.position.y=.36;m.add(f);m.scale.setScalar(1.7);m.visible=false;near.add(m);return m});
 const torchLights=[0,1].map(()=>{const l=new THREE.PointLight('#ff9440',0,16,1.5);near.add(l);return l});
-const rebuild=()=>{showBigTree();showGlades();solid.length=wild;raise();benchMeshes.forEach((m,i)=>{const b=G.benches[i];m.visible=!!b;if(b){m.position.set(b[0],b[1],b[2]);m.rotation.y=b[3];solid.push([b[0],b[2],.6])}});
+const rebuild=()=>{meadow.again();showBigTree();showGlades();solid.length=wild;raise();benchMeshes.forEach((m,i)=>{const b=G.benches[i];m.visible=!!b;if(b){m.position.set(b[0],b[1],b[2]);m.rotation.y=b[3];solid.push([b[0],b[2],.6])}});
  torchMeshes.forEach((m,i)=>{const b=G.torches[i];m.visible=!!b;if(b){const l=!!b[3];m.geometry=l?LOOK.lantern:LOOK.torch;m.children[0].visible=!l;m.shade.visible=l;m.position.set(b[0],b[1]+(l?.0:.42),b[2])}});camp.visible=!!G.camp;if(G.camp){camp.position.set(...G.camp);solid.push([G.camp[0],G.camp[2],.55])}
  torchLights.forEach((l,i)=>{const b=G.torches[G.torches.length-1-i];l.intensity=b?b[3]?6:9:0;if(b)l.position.set(b[0],b[1]+(b[3]?.75:1.1),b[2])})};
 // flying chips when you hit something
@@ -765,7 +778,7 @@ const hangs=f=>f.t.hp>0&&!G.picked.includes(f.id);
 let fruitSeen='',bent=0,pullT=0,pulling=false,flight=null;const falling=[],loose=[];
 const showFruit=()=>{const k=G.day+'/'+G.felled.length+'/'+G.picked.length;if(k===fruitSeen)return;fruitSeen=k;for(const f of fruits){const o=hangs(f)?1:0;fruitM[f.k].setMatrixAt(f.n,at(f.p.x,f.p.y,f.p.z,0,f.id,0,o))}for(const m of Object.values(fruitM))m.instanceMatrix.needsUpdate=true};
 const addLoose=(k,x,z)=>{const y=ground(x,z),m=new THREE.Mesh(LOOK[k],plain);m.position.set(x,y,z);m.scale.setScalar(1.35);m.castShadow=true;near.add(m);loose.push({type:'thing',k,m,x,y,z,loose:1})};
-const showLoose=()=>{fruitSeen='';for(const l of loose.concat(falling))near.remove(l.m);loose.length=falling.length=0;for(const l of G.loose)addLoose(...l)};
+const showLoose=()=>{meadow.again();fruitSeen='';for(const l of loose.concat(falling))near.remove(l.m);loose.length=falling.length=0;for(const l of G.loose)addLoose(...l)};
 const pebbleM=new THREE.Mesh(LOOK.stone&&soft([egg(0,0,0,.035,.03,.035,'#4c4745')]),plain);pebbleM.visible=false;near.add(pebbleM);
 const arc=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(26*3),3)),new THREE.PointsMaterial({color:'#fff',size:5,sizeAttenuation:false,transparent:true,opacity:.85,depthWrite:false,map:bubbles.material.map}));arc.frustumCulled=false;arc.visible=false;near.add(arc);
 // follow the pebble step by step until it meets something. The dots you see and the real shot use the same sums
@@ -1161,7 +1174,7 @@ const update=dt=>{padStep(dt);
   const bite=hk&&ITEMS[hk].eat,can=P||BUILD[hk]||bite||(hk==='conch'&&!under)||hk==='sling';$('lay').hidden=!can;if(can){const n=hk==='lit'?'torch':ITEMS[hk].name.toLowerCase(),l=`<kbd>${padOn?'X':'F'}</kbd>`+(hk==='sling'?pulling?'Let go to shoot':`Hold to pull back (${Craft.count('pebble')})`:(bite?(bite.verb?bite.verb+' ':bite.food?'Eat ':'Drink '):hk==='conch'?'Blow ':'Place ')+n);if($('lay').innerHTML!==l)$('lay').innerHTML=l}
   const hurt=aim?.type==='target'&&aim.hp<HITS[aim.kind];$('hits').hidden=!hurt;if(hurt)$('hits').firstChild.style.width=aim.hp/HITS[aim.kind]*100+'%';words(el);crabWalk(dt);lizardStep(dt);waspStep(dt);if(!G.did.fishy&&G.lit&&ground(G.x,G.z)<.9&&!G.made.includes('rod')&&!later.length){G.did.fishy=1;later.push(['Small fish flash in the shallows. A hook, a line and a long pole would reach them.',6])}if(!G.did.slingy&&G.lit&&!G.made.includes('sling')&&!later.length&&fruits.some(f=>f.k==='coconut'&&hangs(f)&&Math.hypot(f.p.x-G.x,f.p.z-G.z)<5)){G.did.slingy=1;later.push(['Ripe coconuts, far out of reach. A forked branch and a cord could send a pebble that high.',6])}G.warm=Math.max(0,G.warm-dt);G.lungs=Math.max(0,G.lungs-dt);for(const c of G.cook)c.t-=dt;
  }
- pots.forEach((m,i)=>{const c=G.cook[i];m.visible=!!(c&&G.camp);if(m.visible){m.geometry=LOOK[c.t>0?c.k:COOK[c.k].to];const a=i*2.1+.6;m.position.set(G.camp[0]+Math.cos(a)*.5,G.camp[1]+.14,G.camp[2]+Math.sin(a)*.5);m.scale.setScalar(1.25)}});
+ meadow.step();pots.forEach((m,i)=>{const c=G.cook[i];m.visible=!!(c&&G.camp);if(m.visible){m.geometry=LOOK[c.t>0?c.k:COOK[c.k].to];const a=i*2.1+.6;m.position.set(G.camp[0]+Math.cos(a)*.5,G.camp[1]+.14,G.camp[2]+Math.sin(a)*.5);m.scale.setScalar(1.25)}});
  phantom.visible=G.mode==='play'&&!!spot;
  // swinging, falling trees, flying chips
  swing=Math.max(0,swing-dt*2.3);for(const t of targets){if(t.fall>0&&t.kind!=='rock'){t.fall+=dt;const a=Math.min(1.5,t.fall*t.fall*1.5);if(t.fall>1.9){t.fall=0;setTree(t,'down');burst(t.x+Math.sin(t.dir)*3,t.y+.4,t.z+Math.cos(t.dir)*3,'#5f8a3e');scrape(200,.35,.7)}else tilt(t,a)}else if(t.shake>0&&t.hp>0){t.shake-=dt;tilt(t,t.shake>0?Math.sin(t.shake*50)*t.shake*.09:0)}}
@@ -1213,7 +1226,7 @@ const boot=async old=>{
 window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(G)));
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
 addEventListener('pagehide',()=>{if(['play','bench'].includes(G.mode)&&G.taken.length+G.made.length)save()});
-window.firstFire={frogG,dashG,patches,get singer(){return singer},get hush(){return hush},bulky,glades,gladePlan,tapTalk,stopTalk,get talk(){return TALK},flyPts,torchLight,CAY,noddies,get shoal(){return shoal},boatPlan,BOAT,nearSea,isBread,pickFish,rowStep,fruits,loose,falling,flyPath,hangs,startPull,letGo,get flight(){return flight},cam,urchins,turtle,schools,reef,coralAt,blowConch,get deep(){return deep},set deep(v){deep=v},get breath(){return breath},set breath(v){breath=v},get swim(){return swim},get under(){return under},startFish,stopFish,tapFish,SEA_LIFE,trophy,get trip(){return TRIP},canCast,bigTree,plants,nests,hives,get attack(){return attack},lizards,lizardPlan,LOOK,TOWER,replyV:()=>reply.material.opacity,reachUp,markIt,get climb(){return{h:climbH,g:gripS,gust,hand:lastHand}},get strip(){return strip},set strip(v){strip=v},sleepers,iola,targets_:targets,get match(){return match},get mid(){return .19+(.5-.5*Math.cos(breathT*6.283))*.62},spring,snap,shelter,stand,buildIt,finish,save,get G(){return G},things,targets,update,ground,solid,pull,hit,load,hold:v=>holding=v,get stage(){return stage},get air(){return air},get aim(){return aim},draw};   // handy for testing in the console
+window.firstFire={meadow,frogG,dashG,patches,get singer(){return singer},get hush(){return hush},bulky,glades,gladePlan,tapTalk,stopTalk,get talk(){return TALK},flyPts,torchLight,CAY,noddies,get shoal(){return shoal},boatPlan,BOAT,nearSea,isBread,pickFish,rowStep,fruits,loose,falling,flyPath,hangs,startPull,letGo,get flight(){return flight},cam,urchins,turtle,schools,reef,coralAt,blowConch,get deep(){return deep},set deep(v){deep=v},get breath(){return breath},set breath(v){breath=v},get swim(){return swim},get under(){return under},startFish,stopFish,tapFish,SEA_LIFE,trophy,get trip(){return TRIP},canCast,bigTree,plants,nests,hives,get attack(){return attack},lizards,lizardPlan,LOOK,TOWER,replyV:()=>reply.material.opacity,reachUp,markIt,get climb(){return{h:climbH,g:gripS,gust,hand:lastHand}},get strip(){return strip},set strip(v){strip=v},sleepers,iola,targets_:targets,get match(){return match},get mid(){return .19+(.5-.5*Math.cos(breathT*6.283))*.62},spring,snap,shelter,stand,buildIt,finish,save,get G(){return G},things,targets,update,ground,solid,pull,hit,load,hold:v=>holding=v,get stage(){return stage},get air(){return air},get aim(){return aim},draw};   // handy for testing in the console
 }
 
 // ---------- full screen, home screen and offline play ----------
