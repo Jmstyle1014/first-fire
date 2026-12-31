@@ -48,7 +48,7 @@
 - Saves in this browser every few seconds. Collapsing wakes you the next day with everything kept.
 
 ## Not done or not checked
-- Playing together was tested between two browsers on one computer with a local copy of the connecting service, not yet over the real internet between two homes. Some networks block direct connections. The claude.ai page cannot connect; use the GitHub page.
+- Playing together was tested between two browsers on one computer with a local copy of the connecting service, not yet over the real internet between two homes. Some networks block direct connections. Joining shows four steps and keeps trying for 75 seconds. If people get stuck at step 4, the next move is a relay (TURN) service. A device with the game behind another app or tab is asleep and cannot answer. The claude.ai page cannot connect; use the GitHub page.
 - Not tested on a real phone. Balance (how fast thirst and hunger fall) needs a real player.
 - One floor height per house; no stairs or upper floors.
 - Collapsing on day 1 before fire skips to morning.
