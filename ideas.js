@@ -84,6 +84,8 @@ const ITEMS={
  door: {name:'Door',art:'<path d="M6 5h36v39H6z" fill="#8a5a34"/><path d="M13 11h22v33H13z" fill="#d0a06a"/><path d="M20 11v33m7-33v33" stroke="#a87a4a" stroke-width="2"/><circle cx="31" cy="28" r="2.4" fill="#2a211c"/>'},
  roof: {name:'Thatch roof',art:'<path d="M2 30 24 8l22 22-6 6H8z" fill="#c79b45"/><path d="M2 30 24 8l22 22M8 36l5-10m4 10 3-16m4 16V14m7 22-3-16m12 16-5-10" stroke="#8a671f" stroke-width="2.4" fill="none"/>'},
  bed: {name:'Bed',tool:1,art:'<path d="M3 24h42v9H3z" fill="#7fa04a"/><path d="M5 18h12v7H5z" fill="#e7d7ae"/><path d="M3 33h42v4H3z" fill="#8a5a34"/><path d="M5 37h5v6H5zm33 0h5v6h-5z" fill="#6b4a30"/>'},
+ mat: {name:'Sleeping mat',tool:1,art:'<path d="M8 12l27-4 7 28-27 5z" fill="#d2bd74"/><path d="M13 17l7-1 2 6-7 1zm14-2l7-1 2 6-7 1zM22 23l7-1 2 6-7 1zM17 30l7-1 2 6-7 1zm14-3l7-1 1 6-6 1z" fill="#a9ad5c"/>'},
+ hammock: {name:'Hammock',tool:1,art:'<path d="M7 6v36M41 6v36" stroke="#6b4a30" stroke-width="5"/><path d="M8 14q16 32 32 0-6 12-16 12T8 14z" fill="#dcc88e"/><path d="M8 14q16 32 32 0" fill="none" stroke="#a4572f" stroke-width="3"/>'},
 };
 // eat = what happens when you eat or drink it. life = how many hits a tool lasts
 ITEMS.axe.life=40;ITEMS.pick.life=40;
@@ -154,6 +156,8 @@ const RECIPES=[
  {id:'roof',group:'Home',makes:'roof',n:2,shape:['VVV','WWW'],clue:'Palm leaves laid over a row of sticks.',say:'Place it over a floor that has a wall.',why:'Overlapping leaves pass each raindrop down to the next leaf, so the water never gets through.'},
  {id:'chest',group:'Home',makes:'chest',n:1,shape:['WWW','L L','LLL'],clue:'A box of logs with a light lid, and a space in the middle.',say:'Place it at home and keep things inside.',why:'A lid and a raised floor keep out rain, sand and hungry crabs.'},
  {id:'bed',group:'Home',makes:'bed',n:1,shape:['VVV','LLL'],clue:'Something soft on top of something solid.',say:'Put it inside a closed shelter and sleep through the night.',why:'Leaves trap still air, and still air keeps heat in.'},
+ {id:'mat',group:'Home',makes:'mat',n:1,shape:['VG','GV'],clue:'Leaf and dry grass, woven over and under like a chessboard.',say:'Lay it next to a burning fire and sleep, even without a house.',why:'Cold ground steals warmth from your body. Even a thin mat slows that down.'},
+ {id:'hammock',group:'Home',makes:'hammock',n:1,shape:['CKC'],clue:'One rope with a cord on each side.',say:'Tie it between two trees and nap for a few hours.',why:'Hammocks come from the first peoples of the Caribbean and the Americas. Off the ground you stay dry, and air can move all around you.'},
  {id:'axe2',group:'Tools',name:'Sharpen axe',makes:'axe',n:1,mix:'AF',clue:'A worn tool and a fresh blade.',say:'As good as new.',why:'Every hit chips the edge and makes it rounder. A new edge cuts again.'},
  {id:'pick2',group:'Tools',name:'Sharpen pick',makes:'pick',n:1,mix:'FP',clue:'A worn pick and a fresh blade.',say:'As good as new.',why:'A blunt point spreads your force out. A sharp one focuses it.'},
 ];

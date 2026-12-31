@@ -68,6 +68,8 @@
 - DONE: fireflies and headlight beetles.
 - DONE: whistling frogs and dasheen (callaloo).
 - DONE: first visual upgrade, bumpy ground, rock and bark. Later, one at a time: richer colours, soft dark corners, wet shine, glowing leaves.
+- DONE: resting. Sit anywhere (round button, Space, or B on a controller), sleeping mat (2 palm leaves + 2 dry grass, crossed over in the 2 x 2 grid, sleep next to a lit fire), hammock (cord, rope, cord in a row at the workbench, tied between two trees, naps of a few hours). Code: "resting" part of `game.js`, `G.mats`, `G.hams`; recipes in `ideas.js`. Save point: tag `before-rest`.
+- Next for clothes and materials, one at a time: (1) palm hat and rope sandals with a place to wear them, (2) bark cloth and dyes, (3) leaf rain cape and carrying belt.
 - Next in chapter 1, wildlife still to add: termite nests.
 - Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
 - The boat arrives: who is on it, and what do they know about the ash? (next chapter)
