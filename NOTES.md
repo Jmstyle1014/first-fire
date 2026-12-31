@@ -18,6 +18,7 @@
 - Food: coconut flesh, roast crab, roast breadfruit, island feast.
 - Axe and pick last 40 hits. Craft with a sharp flake to sharpen.
 - First sleeper: study, 3 warm wraps, coconut oil, 2 torches (or a campfire) close by, then a breathing mini-game. Give her boiled water and food. Iola then lives at your camp, tells her story, brings a gift each morning and replants up to 10 trees a day.
+- Second sleeper, Josiah Baptiste: strong, loud, kind, always working (loads bananas, sings, axe called Miss Beverley). He hums inside the stone after Iola has told her story. 2 warm wraps, then soap (the inner crust is greasy), then push together in a rhythm, then three meals. Along: he follows and chops the tree or rock you hit. At camp: 3 trees a day, stacked by the fire (`palStep`). He leaves trees with breadfruit, lizards or nests, and trees near buildings. His body is `jo`, his state `G.pal` and `G.wake2`.
 - The listening station: rope and grappling hook, Iola walks with you (`Set off with Iola`), climbing mini-game (hands, grip, gusts, two ledges), the recorder drum (find 3 strange marks), signal fire (3 logs plus a burning torch or bow drill), and an answer from a boat.
 - Lizards (colours from real St Vincent photos): 4 ground lizards and 9 tree lizards, frozen in ash. A warm wrap frees one. Freed ground lizards can lead you to fruit or healing plants. Morning dew frees two tree lizards a day.
 - Jackspana (red paper wasps, coloured from a real photo): 3 frozen nests and 4 empty ones on trees. A warm wrap frees them. They sting if you run nearby or chop their tree; walking slowly or holding a torch is safe. Aloe gel cures stings. While any nest is awake, thyme and aloe give double and empty nests return each morning.
@@ -66,7 +67,8 @@
 - Next in chapter 1, wildlife still to add: termite nests.
 - Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
 - The boat arrives: who is on it, and what do they know about the ash? (next chapter)
-- Wake the other four sleepers, each with a skill.
+- Wake the other three sleepers, each with a skill.
+- Blender trial: one character (Josiah) with real animations, checked for speed on the Retroid first.
 - Clay pots, garden.
 - Playing together, later: guests help with Iola's story, two in one canoe, waving and short messages.
 
@@ -74,4 +76,4 @@
 - `first-fire-v1` – before grid crafting. `first-fire-v2` – before building, water and food. `first-fire-v3` – before Iola. `first-fire-v4` – before the listening station. `first-fire-v5` – before lizards. `first-fire-v6` – before jackspana. `first-fire-v7` – before the sunset and controller. `first-fire-v8` – before the greenery. `first-fire-v9` – before fishing. `first-fire-v10` – before diving. `first-fire-v11` – before the slingshot. After that, GitHub keeps the history.
 
 ## Story so far (original)
-Three thousand years ago cold ash fell from a clear sky and put everyone to sleep. It did not come from the volcano. Iola, who listened to the mountain for a living, thinks it was meant to protect people. Her recorder on the ridge may say from what. The recorder showed total silence, then three even beats: a signal, made by a mind. The same three beats were scratched again only days ago. A signal fire on the tower was answered by three flashes from a boat.
+Three thousand years ago cold ash fell from a clear sky and put everyone to sleep. It did not come from the volcano. Iola, who listened to the mountain for a living, thinks it was meant to protect people. Her recorder on the ridge may say from what. The recorder showed total silence, then three even beats: a signal, made by a mind. The same three beats were scratched again only days ago. A signal fire on the tower was answered by three flashes from a boat. Josiah, who was carrying a neighbour's fridge up the hill when the ash fell, pushed against his stone every day and never stopped singing.

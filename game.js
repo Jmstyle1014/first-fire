@@ -910,7 +910,7 @@ const nextHint=()=>{const g=goalNow(),flake=has('flake')||has('axe');if(g===27){
  if(g===20)return!has('paddle')?'You need a paddle: two sticks and a log, one below the other, at the workbench.':(has('wrap')?'':'Bring a warm wrap. ')+`A small island lies ${way(CAY.x,CAY.z)}.`;
  if(g===21)return`Hold your rod in the canoe and cast where the noddies circle. Today they are ${way(...shoal)}.`;
  if(g===18)return'A feast needs roast crab, roast breadfruit, sea salt and a shell. Boil sea water to get salt.';
- return'You have fire, water, food, a home and a friend. Four sleepers are still waiting, and a boat is out there in the dark.'};
+ return`You have fire, water, food, a home and ${G.pal?'two good friends. Three':'a friend. Four'} sleepers are still waiting, and a boat is out there in the dark.`};
 const F_=touch?'tap Place':'press F';
 const hintText=()=>{let m;if(G.lit)return nextHint();
  if(G.camp)return has('bowdrill')?'Everything is ready. Go to your campfire and use the bow drill.':'The campfire is built. Now you need a bow drill to light it.';
