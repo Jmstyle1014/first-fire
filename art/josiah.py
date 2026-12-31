@@ -103,6 +103,16 @@ def cheer(t):
     o=dict(keys([(0,c),(.12,c),(.26,r(1.9,.33,-.01)),(.40,lo),(.52,r(1.92,.31,0)),(.66,lo),(.78,r(1.92,.33,-.01)),(.88,r(1.8,.36,-.03)),(1,dict(hips=[0,-.02,0],spine=[1,0,0],chest=[-1,0,0],neck=[2,0,0],head=[-1,0,0],hR=[-.40,.93,.1],hL=[.40,.93,.1]))],t));o['footR'],o['footL']=F1,F2;hR,hL=o.pop('hR'),o.pop('hL');up=float(smooth(1.2,1.6,hR[1]));o['armR']=dict(to=hR,pole=[-.8,-.35+.1*up,-.35+.9*up],curl=0);o['armL']=dict(to=hL,pole=[.8,-.35+.1*up,-.35+.9*up],curl=0);return o
 def asleep(t):                                     # sitting in the stone, humming: chest slowly up and down, fists on his knees
     b=.5-.5*np.cos(2*np.pi*t);return dict(hips=[0,-.47,-.02],knee=[.22,1,.2],hipsR=[-4,0,0],spine=[9-2*b,0,0],chest=[10-6*b,0,0],neck=[10,0,0],head=[12-2*b,0,3],lids=50,footR=(-.06,.47,0,0,-10),footL=(.06,.47,0,0,10),armR=dict(to=[-.19,.635,.335],pole=[-.9,-.25,-.35],dir=[.2,-.35,1],palm=[.2,-1,-.35],curl=0,shrug=4*b),armL=dict(to=[.19,.635,.335],pole=[.9,-.25,-.35],dir=[-.2,-.35,1],palm=[-.2,-1,-.35],curl=0,shrug=4*b))
-CLIPS={'asleep':(asleep,3.4,16,1),'idle':(idle,4.,24,1),'talk':(talk,4.,36,1),'hungry':(hungry,3.2,32,1),'walk':(walk,1.,24,1),'carry':(lambda t:walk(t,True),1.,24,1),'run':(run,.7,20,1),'chop':(chop,1.05,28,1),'lift':(lift,1.7,30,0),'cheer':(cheer,2.6,40,0)}
+SITTING=asleep
+# daily life: fishing with a long rod, a meal by the fire, a night's sleep (the game lays the body down)
+def fish(t):
+    o=idle(t);w=S_(t);n=float(smooth(.60,.64,t)*smooth(.74,.67,t));o['prop']=[A([-.10,1.02+.02*w+.05*n,.34]),rx(1.02+.03*w-.42*n)@rz(-.05)];o['armR']=dict(to=[0,.10,0],on=1,grip=[0,1,0],pole=[-.75,-.6,-.35],curl=0);o['armL']=dict(to=[0,-.13,0],on=1,grip=[0,1,0],pole=[.75,-.6,-.35],curl=0)
+    o['spine']=[3-3*n,0,0];o['head']=[7-4*n,3*w,0];o['footR']=(-.05,-.10,0,0,-12);o['footL']=(.04,.10,0,0,8);return o
+def eat(t):
+    o=SITTING(t);o['lids']=0;o['chest']=[3+1.2*S_(t,2),0,0];o['neck']=[2,0,0];m=float(smooth(.10,.20,t)*smooth(.36,.28,t)+smooth(.52,.62,t)*smooth(.80,.72,t));o['head']=[2+5*m,7*S_(t,1,.1)*(1-m),0];a=o['armR'];p=A(a['to'],float)
+    o['armR']=dict(to=list(p+(A([-.045,1.085,.215])-p)*m+A([-.05,0,.07])*4*m*(1-m)),pole=[-.85,-.55,-.2],dir=[.35*m,-.35+1.1*m,1-.5*m],palm=[.2*m,-1+.7*m,-.35-.5*m],curl=-20*m);return o
+def lie(t):
+    b=.5-.5*np.cos(2*np.pi*t);h=lambda q:dict(to=[q*.075,1.055,.155+.012*b],pole=[q*1.,-.35,.05],dir=[-q*.9,.15,.1],palm=[0,-.1,-1],curl=-8);return dict(spine=[0,0,0],chest=[-2.5*b,0,0],neck=[4,0,0],head=[3,14,0],lids=50,footR=(.0,0,0,24,-14),footL=(-.0,0,0,24,14),armR=h(-1),armL=h(1))
+CLIPS={'asleep':(asleep,3.4,16,1),'idle':(idle,4.,24,1),'talk':(talk,4.,36,1),'hungry':(hungry,3.2,32,1),'walk':(walk,1.,24,1),'carry':(lambda t:walk(t,True),1.,24,1),'run':(run,.7,20,1),'chop':(chop,1.05,28,1),'lift':(lift,1.7,30,0),'cheer':(cheer,2.6,40,0),'fish':(fish,6.,48,1),'eat':(eat,6.,48,1),'lie':(lie,4.4,16,1)}
 
 finish('josiah',CLIPS,asleep(0))

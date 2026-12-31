@@ -106,5 +106,19 @@ def plant(t):
     p=S_(t,4);dig=smooth(.0,.06,t)*smooth(.55,.48,t);look=smooth(.62,.7,t)*smooth(1.,.92,t);o=dict(knee=[.22,.8,.7],hips=[0,-.43-.01*dig*p,-.10],hipsR=[24-6*look,0,0],spine=[16-6*look,0,0],chest=[15-8*look,3*p*dig,0],neck=[2,0,0],head=[8-20*look,8*look,0],footR=(-.02,-.13,.0,26,-8),footL=(.03,.12,0,0,10))
     for s,q in(('R',-1),('L',1)):o['arm'+s]=dict(to=[q*(.085+.02*look),.165+.028*q*p*dig+.10*look,.40-.05*look],pole=[q*.8,.1,-.5],dir=[-q*.25,-.75+.5*look,.7],palm=[-q*.45,-.6,-.6],curl=-8)
     return o
-CLIPS={'idle':(idle,4.4,24,1),'talk':(talk,4.,36,1),'walk':(walk,1.,24,1),'run':(run,.66,20,1),'asleep':(asleep,7.,20,1),'weak':(weak,5.,28,1),'rise':(rise,3.2,40,0),'warm':(warm,6.,56,1),'plant':(plant,5.,48,1)}
+SITTING=lambda t:sit(.5-.5*np.cos(4*np.pi*t),False)
+# daily life: fishing with a long rod, a meal by the fire, a night's sleep (the game lays the body down)
+def fish(t):
+    o=idle(t);w=S_(t);n=float(smooth(.60,.64,t)*smooth(.74,.67,t));o['prop']=[A([-.10,1.02+.02*w+.05*n,.34]),rx(1.02+.03*w-.42*n)@rz(-.05)];o['armR']=dict(to=[0,.10,0],on=1,grip=[0,1,0],pole=[-.75,-.6,-.35],curl=0);o['armL']=dict(to=[0,-.13,0],on=1,grip=[0,1,0],pole=[.75,-.6,-.35],curl=0)
+    o['spine']=[3-3*n,0,0];o['head']=[7-4*n,3*w,0];o['footR']=(-.05,-.10,0,0,-12);o['footL']=(.04,.10,0,0,8);return o
+def eat(t):
+    o=SITTING(t);o['lids']=0;o['chest']=[3+1.2*S_(t,2),0,0];o['neck']=[2,0,0];m=float(smooth(.10,.20,t)*smooth(.36,.28,t)+smooth(.52,.62,t)*smooth(.80,.72,t));o['head']=[2+5*m,7*S_(t,1,.1)*(1-m),0];a=o['armR'];p=A(a['to'],float)
+    o['armR']=dict(to=list(p+(A([-.045,1.085,.215])-p)*m+A([-.05,0,.07])*4*m*(1-m)),pole=[-.85,-.55,-.2],dir=[.35*m,-.35+1.1*m,1-.5*m],palm=[.2*m,-1+.7*m,-.35-.5*m],curl=-20*m);return o
+def lie(t):
+    b=.5-.5*np.cos(2*np.pi*t);h=lambda q:dict(to=[q*.075,1.055,.155+.012*b],pole=[q*1.,-.35,.05],dir=[-q*.9,.15,.1],palm=[0,-.1,-1],curl=-8);return dict(spine=[0,0,0],chest=[-2.5*b,0,0],neck=[4,0,0],head=[3,14,0],lids=50,footR=(.0,0,0,24,-14),footL=(-.0,0,0,24,14),armR=h(-1),armL=h(1))
+def weave(t):                                       # both hands work a strip over and under
+    o=idle(t);a=S_(t,3);b=S_(t,3,.25);o['spine']=[7,3*S_(t),0];o['chest']=[7,4*S_(t),0];o['head']=[8,5*S_(t),0];o['footL']=(.0,.08,0,0,8);o['armR']=dict(to=[-.12-.05*a,1.18+.05*b,.40],pole=[-.8,-.6,-.2],dir=[.35,.45,.8],palm=[.5,.2,-.6],curl=-24);o['armL']=dict(to=[.12-.05*a,1.18-.05*b,.40],pole=[.8,-.6,-.2],dir=[-.35,.45,.8],palm=[-.5,.2,-.6],curl=-24);return o
+def carry(t):                                       # a bundle held in front with both arms
+    o=walk(t);o['chest']=[-3,-3*S_(t,1,.25),0];o['spine']=[-1,-2*S_(t,1,.25),0];D,X=pose(o);P=X['chest']+D['chest']@A([0,-.02,.27]);o['prop']=[P,D['chest']];o['armR']=dict(to=[-.13,-.07,.05],on=1,pole=[-.8,-.6,-.2],dir=[.75,.1,.6],palm=[.1,1,.1],curl=-14);o['armL']=dict(to=[.13,-.07,.05],on=1,pole=[.8,-.6,-.2],dir=[-.75,.1,.6],palm=[-.1,1,.1],curl=-14);return o
+CLIPS={'idle':(idle,4.4,24,1),'talk':(talk,4.,36,1),'walk':(walk,1.,24,1),'run':(run,.66,20,1),'asleep':(asleep,7.,20,1),'weak':(weak,5.,28,1),'rise':(rise,3.2,40,0),'warm':(warm,6.,56,1),'plant':(plant,5.,48,1),'fish':(fish,6.,48,1),'eat':(eat,7.,48,1),'lie':(lie,5.,16,1),'weave':(weave,3.2,48,1),'carry':(carry,1.,24,1)}
 finish('iola',CLIPS,sit(0,True))

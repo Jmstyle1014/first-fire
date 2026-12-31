@@ -1,1 +1,3 @@
 build_world.py
+__pycache__/
+*.blend1
