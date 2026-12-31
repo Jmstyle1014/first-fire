@@ -39,7 +39,7 @@ h1{font-size:clamp(38px,8vw,60px);line-height:1;margin:0 0 12px;letter-spacing:-
 .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin:0 0 18px}
 #bench{width:min(800px,calc(100% - 20px));padding:18px 22px}.cols{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 26px}
 #make{display:flex;align-items:center;gap:14px;margin:8px 0;min-height:112px}#grid{display:grid;gap:4px}#make>svg{width:34px;flex:none}
-#pack,#belt,#chest{display:grid;grid-template-columns:repeat(8,auto);gap:4px;justify-content:start}#belt{margin-top:10px}
+#worn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}#worn[hidden]{display:none}#worn button{display:flex;align-items:center;gap:6px;min-height:40px;padding:2px 12px 2px 6px;font-size:15px}#worn svg{width:28px;height:28px}#pack,#belt,#chest{display:grid;grid-template-columns:repeat(8,auto);gap:4px;justify-content:start}#belt{margin-top:10px}
 #result{min-height:80px;background:var(--soft);border-radius:10px;padding:10px 14px;margin:0 0 12px;max-width:444px;font-size:16px}#result.yes{background:#f7d9b4}
 #book{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;align-content:start}#book button{display:grid;justify-items:center;gap:3px;padding:7px 3px;font-size:13px;background:var(--soft)}#book svg{width:36px;height:36px}#book .unk svg{filter:brightness(0);opacity:.3}#book .can{background:#ffdf9e}
 #chestbox{display:none}.soft{background:var(--soft)}#chest{padding:8px;margin:0 0 10px;border-radius:10px;background:#8a6040;width:max-content;max-width:100%}#bench.box{width:min(500px,calc(100% - 20px))}#bench.box .cols{grid-template-columns:minmax(0,1fr)}#bench.box .cols>:last-child,#bench.box #make{display:none}#bench.box #chestbox{display:block;margin:10px 0 12px}#bench.box #result{min-height:0}#benchtop{display:flex;justify-content:space-between;align-items:center;gap:10px}#benchtop h2{margin:0}.cols h3{margin:0 0 8px}
@@ -87,7 +87,7 @@ body.pad button kbd{display:inline-block}body.pad kbd[data-p]{font-size:0}body.p
  <div id="benchtop"><h2 id="benchh">Crafting</h2><span class="row" style="flex-wrap:nowrap"><button id="dropit"><kbd data-p="X">G</kbd>Drop</button><button id="back" class="go"><kbd data-p="B">Q</kbd>Close</button></span></div>
  <div class="cols"><div><div id="make"><div id="grid"></div><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M2 9h17V2l13 10-13 10v-7H2z" fill="#a8977c"/></svg><div id="out"></div></div>
  <div id="chestbox"><div id="chest"></div><div class="row"><button id="tidy" class="soft">Store matching</button><button id="takeall" class="soft">Take all</button></div></div>
- <p id="result" role="status"></p><div id="pack"></div><div id="belt"></div></div>
+ <p id="result" role="status"></p><div id="worn" hidden></div><div id="pack"></div><div id="belt"></div></div>
  <div><h3 id="bookh">Recipes</h3><div id="book"></div></div></div>
 </div><div id="cursor"></div><div id="black" aria-hidden="true"></div>
 <div id="work" hidden><b id="wt"></b><div id="wx" hidden></div><div id="wb" class="bar"><u hidden></u><i></i></div><div id="wp" class="bar" style="height:8px" role="img" aria-label="How awake the sleeper is" hidden><i style="background:#c8481a"></i></div><div class="row" id="wr"></div></div>

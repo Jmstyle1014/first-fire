@@ -68,15 +68,18 @@
 - DONE: fireflies and headlight beetles.
 - DONE: whistling frogs and dasheen (callaloo).
 - DONE: first visual upgrade, bumpy ground, rock and bark. Later, one at a time: richer colours, soft dark corners, wet shine, glowing leaves.
-- DONE: resting. Sit anywhere (round button, Space, or B on a controller), sleeping mat (2 palm leaves + 2 dry grass, crossed over in the 2 x 2 grid, sleep next to a lit fire), hammock (cord, rope, cord in a row at the workbench, tied between two trees, naps of a few hours). Code: "resting" part of `game.js`, `G.mats`, `G.hams`; recipes in `ideas.js`. Save point: tag `before-rest`.
-- Next for clothes and materials, one at a time: (1) palm hat and rope sandals with a place to wear them, (2) bark cloth and dyes, (3) leaf rain cape and carrying belt.
+- DONE: resting. Sit anywhere (round button, Space, or B on a controller), sleeping mat (2 palm leaves + 2 dry grass, crossed over in the 2 x 2 grid, sleep next to a lit fire), hammock (cord, rope, cord in a row at the workbench, tied between two trees, naps of a few hours). Code: "resting" part of `game.js`, `G.mats`, `G.hams`; recipes in `ideas.js`. Save point before it: `a5db117`.
+- DONE: two people in one canoe. `G.aboard` is the seat: 1 steers from the back, 2 rides in front (looks around, fishes, or paddles too for 35% more speed). If the steerer gets out, the rider takes over. Code: `SEATS`, `getIn`, `rideStep` in `game.js`. Save point before it: `d0b6551`.
+- DONE: palm hat (30% less thirst by day) and rope sandals (10% faster). Worn things live in `G.wear`; the shapes hang on the head and foot bones (`accessorize`). Hair above the brim is hidden while a hat is on. Take off: crafting window, "Wearing".
+- Next for clothes and materials: (1) bark cloth and dyes, (2) leaf rain cape and carrying belt.
+- Next for playing together: friends help to wake sleepers and in Iola's story, naps for visitors, waving and short messages, carrying a big log together.
 - Next in chapter 1, wildlife still to add: termite nests.
 - Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
 - The boat arrives: who is on it, and what do they know about the ash? (next chapter)
 - Wake the other three sleepers, each with a skill.
 - Blender: Josiah runs smoothly on the Retroid (checked by the player). Iola is done too. The player's character is done too, with a Female / Male choice (`G.me.body`; old saves start as Female). Next candidate: trees. Save points: `02f48c3` old Josiah, `2c60d86` old Iola, `d88e9c3` old player character.
 - Clay pots, garden.
-- Playing together, later: guests help with Iola's story, two in one canoe, waving and short messages.
+- Playing together, later: guests help with Iola's story, waving and short messages.
 
 ## Save points
 - `first-fire-v1` – before grid crafting. `first-fire-v2` – before building, water and food. `first-fire-v3` – before Iola. `first-fire-v4` – before the listening station. `first-fire-v5` – before lizards. `first-fire-v6` – before jackspana. `first-fire-v7` – before the sunset and controller. `first-fire-v8` – before the greenery. `first-fire-v9` – before fishing. `first-fire-v10` – before diving. `first-fire-v11` – before the slingshot. After that, GitHub keeps the history.

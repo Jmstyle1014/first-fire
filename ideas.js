@@ -86,6 +86,8 @@ const ITEMS={
  bed: {name:'Bed',tool:1,art:'<path d="M3 24h42v9H3z" fill="#7fa04a"/><path d="M5 18h12v7H5z" fill="#e7d7ae"/><path d="M3 33h42v4H3z" fill="#8a5a34"/><path d="M5 37h5v6H5zm33 0h5v6h-5z" fill="#6b4a30"/>'},
  mat: {name:'Sleeping mat',tool:1,art:'<path d="M8 12l27-4 7 28-27 5z" fill="#d2bd74"/><path d="M13 17l7-1 2 6-7 1zm14-2l7-1 2 6-7 1zM22 23l7-1 2 6-7 1zM17 30l7-1 2 6-7 1zm14-3l7-1 1 6-6 1z" fill="#a9ad5c"/>'},
  hammock: {name:'Hammock',tool:1,art:'<path d="M7 6v36M41 6v36" stroke="#6b4a30" stroke-width="5"/><path d="M8 14q16 32 32 0-6 12-16 12T8 14z" fill="#dcc88e"/><path d="M8 14q16 32 32 0" fill="none" stroke="#a4572f" stroke-width="3"/>'},
+ hat: {name:'Palm hat',tool:1,art:'<path d="M14 27c0-12 3-17 10-17s10 5 10 17z" fill="#d9c27c"/><path d="M14 23h20v5H14z" fill="#8a4526"/><path d="M3 31q8-5 21-5t21 5q-8 6-21 6T3 31z" fill="#c2a75e"/><path d="M9 31q15 5 30 0" fill="none" stroke="#9a8244" stroke-width="2"/>'},
+ sandals: {name:'Rope sandals',tool:1,art:'<path d="M10 9c7-3 11 2 11 9s-2 9-2 15 0 8-4 8-6-3-6-9 1-7 0-12-2-9 1-11zM38 9c-7-3-11 2-11 9s2 9 2 15 0 8 4 8 6-3 6-9-1-7 0-12 2-9-1-11z" fill="#cbb06c"/><path d="M9 24l11-7M9 17l11 7M39 24l-11-7M39 17l-11 7" stroke="#8a4526" stroke-width="3"/>'},
 };
 // eat = what happens when you eat or drink it. life = how many hits a tool lasts
 ITEMS.axe.life=40;ITEMS.pick.life=40;
@@ -158,6 +160,8 @@ const RECIPES=[
  {id:'bed',group:'Home',makes:'bed',n:1,shape:['VVV','LLL'],clue:'Something soft on top of something solid.',say:'Put it inside a closed shelter and sleep through the night.',why:'Leaves trap still air, and still air keeps heat in.'},
  {id:'mat',group:'Home',makes:'mat',n:1,shape:['VG','GV'],clue:'Leaf and dry grass, woven over and under like a chessboard.',say:'Lay it next to a burning fire and sleep, even without a house.',why:'Cold ground steals warmth from your body. Even a thin mat slows that down.'},
  {id:'hammock',group:'Home',makes:'hammock',n:1,shape:['CKC'],clue:'One rope with a cord on each side.',say:'Tie it between two trees and nap for a few hours.',why:'Hammocks come from the first peoples of the Caribbean and the Americas. Off the ground you stay dry, and air can move all around you.'},
+ {id:'hat',group:'Clothes',makes:'hat',n:1,shape:[' V ','VCV'],clue:'Palm leaves in the shape of a small mountain, tied in the middle.',say:'Hold it and put it on. You get thirsty more slowly by day.',why:'Shade keeps your head cooler, so your body sweats less and loses less water.'},
+ {id:'sandals',group:'Clothes',makes:'sandals',n:1,shape:['CC','KK'],clue:'Two cords for the straps, two ropes for the soles.',say:'Hold them and put them on. You walk a little faster.',why:'Black volcanic sand soaks up sunlight and gets very hot. A coiled rope sole keeps your feet off it.'},
  {id:'axe2',group:'Tools',name:'Sharpen axe',makes:'axe',n:1,mix:'AF',clue:'A worn tool and a fresh blade.',say:'As good as new.',why:'Every hit chips the edge and makes it rounder. A new edge cuts again.'},
  {id:'pick2',group:'Tools',name:'Sharpen pick',makes:'pick',n:1,mix:'FP',clue:'A worn pick and a fresh blade.',say:'As good as new.',why:'A blunt point spreads your force out. A sharp one focuses it.'},
 ];
