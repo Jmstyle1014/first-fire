@@ -64,7 +64,7 @@ const canMake=r=>{const w={};letters(r).split('').forEach(c=>w[KEY[c]]=(w[KEY[c]
 const clear=()=>{grid.forEach((s,i)=>{if(s){grid[i]=null;add(s.k,s.n,s.d)}});if(cur){const c=cur;cur=null;add(c.k,c.n,c.d)}};
 const fill=r=>{const same=look().r===r;if(!same)clear();ghost.fill(null);const w=cells(r);
  if(size<3&&needsBench(r)){tell(`${name(r)} needs the 3 × 3 grid. ${known.has('bench')?'Stand at a workbench.':'Make and place a workbench first.'}`);return draw(true)}
- if(canMake(r)){const tot={};w.forEach(k=>k&&(tot[k]=(tot[k]||0)+1));if(!same||Object.keys(tot).every(k=>slots.some(s=>s?.k===k)))w.forEach((k,i)=>{if(k&&slots.some(s=>s?.k===k)&&(!grid[i]||grid[i].n<max(k))){const d=takeOne(k);grid[i]?grid[i].n++:grid[i]=d?{k,n:1,d}:{k,n:1}}});tell('Ready. Take the result.'+(known.has(r.id)?' '+r.why:''))}
+ if(canMake(r)){const tot={};w.forEach(k=>k&&(tot[k]=(tot[k]||0)+1));const stays=k=>same&&!!r.keep?.includes(LET[k]);if(!same||Object.keys(tot).every(k=>stays(k)||slots.some(s=>s?.k===k)))w.forEach((k,i)=>{if(k&&!stays(k)&&slots.some(s=>s?.k===k)&&(!grid[i]||grid[i].n<max(k))){const d=takeOne(k);grid[i]?grid[i].n++:grid[i]=d?{k,n:1,d}:{k,n:1}}});tell('Ready. Take the result.'+(known.has(r.id)?' '+r.why:''))}
  else{ghost=w.slice();const miss=[...new Set(w.filter(Boolean))].filter(k=>count(k)<w.filter(q=>q===k).length).map(k=>`${w.filter(q=>q===k).length-count(k)} more ${ITEMS[k].name.toLowerCase()}`);tell('You still need '+miss.join(' and ')+'.')}draw(true)};
 const tell=(s,yes)=>{$('result').innerHTML=s;$('result').className=yes?'yes':''};
 $('book').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=RECIPES.find(r=>r.id===b.dataset.r);on.sound('tap');
