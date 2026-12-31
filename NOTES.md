@@ -70,7 +70,7 @@
 - Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
 - The boat arrives: who is on it, and what do they know about the ash? (next chapter)
 - Wake the other three sleepers, each with a skill.
-- Blender trial: Josiah is done. Waiting for: does it run well on the Retroid? If yes, Iola is next. If not, the save point `before-blender` has the old Josiah.
+- Blender trial: Josiah is done. Waiting for: does it run well on the Retroid? If yes, Iola is next. If not, the save point `02f48c3` has the old Josiah.
 - Clay pots, garden.
 - Playing together, later: guests help with Iola's story, two in one canoe, waving and short messages.
 
