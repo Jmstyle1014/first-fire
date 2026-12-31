@@ -89,22 +89,56 @@ const seaMat=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,un
 const seaPiece=(size,scene)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),seaMat);m.rotation.x=-Math.PI/2;m.frustumCulled=false;scene.add(m);return m};
 seaPiece(HALF*2-2,near).renderOrder=2;seaPiece(60000,far).renderOrder=1;
 
+// ---------- bump pictures, drawn by code: red and green say which way the surface leans, blue says how high it is ----------
+const TEX=256,relief=(seed,power,high)=>{const rd=(x,y)=>{const v=Math.sin(x*127.1+y*311.7+seed*74.7)*43758.5453;return v-Math.floor(v)},
+  // smooth noise that repeats without a seam: a and b are how many bumps fit across and down
+  T_=new Map(),nz=(u,v,a,b,o=0)=>{const K=a*4096+b*16+o;let L=T_.get(K);if(!L){L=new Float32Array(a*b);for(let y=0;y<b;y++)for(let x=0;x<a;x++)L[y*a+x]=rd(x+o*17,y+o*31);T_.set(K,L)}
+   const X=u*a,Y=v*b,i=Math.floor(X),j=Math.floor(Y),f=X-i,g=Y-j,p=f*f*(3-2*f),q=g*g*(3-2*g),x0=((i%a)+a)%a,x1=x0+1===a?0:x0+1,y0=(((j%b)+b)%b)*a,y1=y0+a===a*b?0:y0+a;return(L[y0+x0]*(1-p)+L[y0+x1]*p)*(1-q)+(L[y1+x0]*(1-p)+L[y1+x1]*p)*q},
+  E=new Float32Array(TEX*TEX),D=new Uint8Array(TEX*TEX*4);for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++)E[y*TEX+x]=high(x/TEX,y/TEX,nz);
+  let lo=9,hi=-9;for(const e of E){lo=Math.min(lo,e);hi=Math.max(hi,e)}
+  const Q=TEX-1;for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){const e=(a,b)=>E[((y+b)&Q)*TEX+((x+a)&Q)],k=(y*TEX+x)*4;D[k]=Math.max(0,Math.min(255,128+(e(-1,0)-e(1,0))*power*127));D[k+1]=Math.max(0,Math.min(255,128+(e(0,-1)-e(0,1))*power*127));D[k+2]=(e(0,0)-lo)/(hi-lo)*255;D[k+3]=255}
+  const t=new THREE.DataTexture(D,TEX,TEX);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;return{value:t}},
+ ridge=v=>1-Math.abs(v*2-1),
+ BUMP={sand:relief(1,2.4,(u,v,n)=>.22*n(u,v,90,90)+.2*n(u,v,128,128,1)+.55*n(u,v,7,7,2)+.8*Math.pow(ridge(n(u+.05*n(u,v,4,4,3),v,3,9,4)),1.5)+.45*Math.pow(n(u,v,40,40,5),9)),
+  turf:relief(2,1.7,(u,v,n)=>.7*n(u,v,12,12)+.6*n(u,v,30,24,1)+.5*n(u,v,60,34,2)+.3*n(u,v,110,70,3)),
+  rock:relief(3,2.6,(u,v,n)=>1.1*n(u,v,4,4)+.7*n(u,v,9,9,1)+.4*n(u,v,22,22,2)+.22*n(u,v,60,60,3)-.75*Math.pow(ridge(n(u,v,5,5,4)),9)-.35*Math.pow(ridge(n(u,v,11,11,5)),7)),
+  bark:relief(4,1.9,(u,v,n)=>1.1*Math.pow(ridge(n(u+.04*n(u,v,6,5,1),v,13,3)),.8)+.4*n(u,v,34,8,2)+.25*n(u,v,70,30,3)-.4*Math.pow(ridge(n(u,v,7,16,4)),8))};
+// the big soft patches of colour on the ground never change, so they are worked out once and kept in a small picture
+BUMP.patch=(()=>{const f=v=>v-Math.floor(v),hs=(a,b)=>{let x=f(a*.1031),y=f(b*.1137);const d=x*(y+33.33)+y*(x+33.33);x+=d;y+=d;return f((x+y)*x*7.7)},ns=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);return(hs(i,j)*(1-a)+hs(i+1,j)*a)*(1-b)+(hs(i,j+1)*(1-a)+hs(i+1,j+1)*a)*b},D=new Uint8Array(TEX*TEX*4);
+ for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){const X=((x+.5)/TEX-.5)*HALF*2,Z=((y+.5)/TEX-.5)*HALF*2,k=(y*TEX+x)*4;D[k]=ns(X*.09,Z*.09)*255;D[k+1]=ns(X*.05+40,Z*.05+40)*255;D[k+3]=255}
+ const t=new THREE.DataTexture(D,TEX,TEX);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return{value:t}})();
+// sand and grass share one picture: red and green for the sand, blue and see-through for the grass
+{const a=BUMP.sand.value.image.data,b=BUMP.turf.value.image.data,D=new Uint8Array(a.length);for(let i=0;i<a.length;i+=4){D[i]=a[i];D[i+1]=a[i+1];D[i+2]=b[i];D[i+3]=b[i+1]}const t=new THREE.DataTexture(D,TEX,TEX),q=BUMP.sand.value;for(const k of['wrapS','wrapT','magFilter','minFilter','generateMipmaps','anisotropy'])t[k]=q[k];t.needsUpdate=true;BUMP.floor={value:t}}
+const LEAN='vec3 lean=vec3(0.);vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);',TILT='normal=normalize((viewMatrix*vec4(normalize(wN+lean),0.)).xyz);';
+// a boulder with rounded edges: points that touch share one direction
+const boulderG=col=>{const g=join([[blob(1,2,.28),col]]),p=g.attributes.position,n=g.attributes.normal,M=new Map(),key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(3)).join();for(let i=0;i<p.count;i++){const k=key(i),v=M.get(k)||new V3();v.x+=n.getX(i);v.y+=n.getY(i);v.z+=n.getZ(i);M.set(k,v)}for(let i=0;i<p.count;i++){const v=M.get(key(i)),l=v.length()||1,q=.72;n.setXYZ(i,v.x/l*q+n.getX(i)*(1-q),v.y/l*q+n.getY(i)*(1-q),v.z/l*q+n.getZ(i)*(1-q))}
+ const c=g.attributes.color,k=C(col);for(let i=0;i<c.count;i++)c.setXYZ(i,k.r,k.g,k.b);return g};
+// rock: the bump picture is laid on from three sides and blended
+const stoneMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});stoneMat.onBeforeCompile=s=>{s.uniforms.bp=BUMP.rock;s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ {vec4 q=vec4(position,1.);
+ #ifdef USE_INSTANCING
+ q=instanceMatrix*q;
+ #endif
+ vW=(modelMatrix*q).xyz;}`);s.fragmentShader='varying vec3 vW;uniform sampler2D bp;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',LEAN+`vec3 w3=pow(abs(wN),vec3(4.));w3/=w3.x+w3.y+w3.z;vec3 tx=texture2D(bp,vW.zy*.62).xyz,ty=texture2D(bp,vW.xz*.62).xyz,tz=texture2D(bp,vW.xy*.62).xyz;
+ vec2 ax=tx.xy*2.-1.,ay=ty.xy*2.-1.,az=tz.xy*2.-1.;lean=(vec3(0.,ax.y,ax.x)*w3.x+vec3(ay.x,0.,ay.y)*w3.y+vec3(az.xy,0.)*w3.z)*1.25;float hi_=dot(vec3(tx.z,ty.z,tz.z),w3);
+ diffuseColor.rgb*=.55+1.35*hi_;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.135,.06),smoothstep(.62,.95,wN.y+hi_*.5-.22)*.5);`+TILT)};
 // ---------- the beach itself ----------
 let landG;
 {const g=landG=new THREE.PlaneGeometry(HALF*2,HALF*2,N-1,N-1).rotateX(-Math.PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H[i]/100);g.computeVertexNormals();
- const m=new THREE.MeshLambertMaterial();m.onBeforeCompile=s=>{s.uniforms.time=U.time;s.uniforms.night=U.night;s.vertexShader='varying vec3 vP;varying float up;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;up=normal.y;');
-  s.fragmentShader='uniform float time,night;varying vec3 vP;varying float up;\n'+NOISE+s.fragmentShader.replace('#include <color_fragment>',`
-   float big=ns(vP.xz*.09),mid=ns(vP.xz*.6),fin=ns(vP.xz*7.),gr=hs(floor(vP.xz*46.));
+ const m=new THREE.MeshLambertMaterial();m.onBeforeCompile=s=>{s.uniforms.time=U.time;s.uniforms.night=U.night;s.uniforms.sandB=BUMP.sand;s.uniforms.floorB=BUMP.floor;s.uniforms.patchB=BUMP.patch;s.vertexShader='varying vec3 vP;varying float up;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;up=normal.y;');
+  s.fragmentShader='uniform float time,night;uniform sampler2D sandB,floorB,patchB;varying vec3 vP;varying float up;\n'+NOISE+s.fragmentShader.replace('#include <color_fragment>',`
+   vec2 pt=texture2D(patchB,vP.xz/600.+.5).xy;float big=pt.x,mid=ns(vP.xz*.6);float g=smoothstep(2.05,3.0,vP.y+big*1.5+mid*.9-.8);
+   vec4 fT=texture2D(floorB,vP.xz*.64)*2.-1.,sU=texture2D(sandB,mat2(.8,.6,-.6,.8)*vP.xz*.21+.3);float gr=clamp(.5+fT.x*.55+fT.y*.4+(sU.b-.5)*.5,0.,1.),fin=mix(gr,clamp(.5+fT.z*.5+fT.w*.35+(sU.b-.5)*.4,0.,1.),g);
    float rip=sin((vP.y*22.)+mid*5.)*.5+.5;
-   vec3 sand=mix(vec3(.105,.095,.092),vec3(.165,.145,.13),mid*.6+fin*.3)*(.86+.28*gr)*(.92+.12*rip);
+   vec3 sand=mix(vec3(.105,.095,.092),vec3(.165,.145,.13),mid*.6+fin*.3)*(.8+.42*gr)*(.92+.12*rip);
    sand=mix(vec3(.035,.036,.042),sand,smoothstep(.25,.95,vP.y+mid*.25));
-   vec3 turf=mix(vec3(.065,.145,.030),vec3(.175,.265,.062),big*.7+mid*.4)*(.72+.5*fin);
+   vec3 turf=mix(vec3(.065,.145,.030),vec3(.175,.265,.062),big*.7+mid*.4)*(.5+.95*fin);
    vec3 ash=vec3(.33,.30,.28)*(.8+.3*fin);
-   float g=smoothstep(2.05,3.0,vP.y+big*1.5+mid*.9-.8);vec3 col=mix(sand,turf,g);col=mix(col,ash,smoothstep(.62,.78,ns(vP.xz*.05+40.)+mid*.12)*.45*smoothstep(1.2,2.,vP.y));
+   vec3 col=mix(sand,turf,g);col=mix(col,ash,smoothstep(.62,.78,pt.y+mid*.12)*.45*smoothstep(1.2,2.,vP.y));
    col=mix(col,vec3(.15,.135,.125)*(.7+.6*fin),smoothstep(.86,.74,up));
    if(vP.y<.0){float deep_=smoothstep(-.3,-1.6,vP.y);vec3 bed=mix(vec3(.10,.095,.085),vec3(.42,.37,.27),smoothstep(.3,.7,big*.6+mid*.4))*(.8+.3*fin)*(.92+.1*sin(vP.x*3.+mid*7.+vP.z*2.));col=mix(col,bed,deep_);
     float a1=ns(vP.xz*1.1+time*.32),a2=ns(vP.xz*1.25+vec2(5.,9.)-time*.27);col*=1.+pow(1.-abs(a1-a2),16.)*1.5*deep_*smoothstep(-10.,-3.,vP.y)*(1.-night);}
-   diffuseColor.rgb=col;`)};
+   diffuseColor.rgb=col;`).replace('#include <normal_fragment_maps>',LEAN+`{vec2 a=fT.xy*.62+(sU.yx*2.-1.)*.4,b=fT.zw*.95;a=mix(a,b,g)*mix(.25,1.,smoothstep(45.,7.,length(vViewPosition)));lean=vec3(a.x,0.,a.y);}`+TILT)};
  const mesh=new THREE.Mesh(g,m);mesh.receiveShadow=true;near.add(mesh)}
 
 // ---------- the volcano and the rest of the island, far away ----------
@@ -132,8 +166,11 @@ const join=parts=>{const P=[],Nn=[],K=[];for(let[g,c,m]of parts){g=g.index?g.toN
 const at=(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx)=>new THREE.Matrix4().compose(new V3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V3(sx,sy,sz));
 const cyl=(a,b,h,n=6)=>new THREE.CylinderGeometry(a,b,h,n), blob=(r,d=1,w=.2)=>{const g=new THREE.IcosahedronGeometry(r,d),p=g.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),f=1+w*Math.sin(X/r*4.1+Z/r*3)*Math.cos(Y/r*3.7+X/r);p.setXYZ(i,X*f,Y*f,Z*f)}return g};
 const plain=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-const sway=(k,round)=>{const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.customProgramCacheKey=()=>k+(round?'r':'');m.onBeforeCompile=s=>{s.uniforms.time=U.time;if(round)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- {vec3 o=instanceMatrix[3].xyz;float a=time*1.5+o.x*.3+o.z*.25;transformed.x+=(sin(a)+.4*sin(a*2.7))*${calm?'0.':k}*position.y*position.y;}`)};return m};
+const sway=(k,round,bark)=>{const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.customProgramCacheKey=()=>k+(round?'r':'')+(bark||'');m.onBeforeCompile=s=>{s.uniforms.time=U.time;if(round)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ {vec3 o=instanceMatrix[3].xyz;float a=time*1.5+o.x*.3+o.z*.25;transformed.x+=(sin(a)+.4*sin(a*2.7))*${calm?'0.':k}*position.y*position.y;}`);
+ // trunks are brown and leaves are green, so the colour tells where the bark goes
+ if(bark){s.uniforms.bp=BUMP.bark;s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(instanceMatrix*vec4(position,1.)).xyz;');s.fragmentShader='varying vec3 vW;uniform sampler2D bp;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`if(vColor.r>vColor.g*1.12){`+LEAN+`float wx=wN.x*wN.x,wz=wN.z*wN.z;wx/=wx+wz+.0001;`+(bark==='rings'?'vec3 tx=texture2D(bp,vW.yz*vec2(.75,1.1)).yxz,tz=texture2D(bp,vW.yx*vec2(.75,1.1)).yxz;':'vec3 tx=texture2D(bp,vW.zy*vec2(1.3,.55)).xyz,tz=texture2D(bp,vW.xy*vec2(1.3,.55)).xyz;')+`
+  vec2 ax=tx.xy*2.-1.,az=tz.xy*2.-1.;lean=(vec3(0.,ax.y,ax.x)*wx+vec3(az.xy,0.)*(1.-wx))*1.9;diffuseColor.rgb*=.42+1.2*mix(tz.z,tx.z,wx);`+TILT+'}')}};return m};
 const crowds=[];const crowd=(geo,mat,list,shadow=true)=>{const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((e,i)=>m.setMatrixAt(i,e));m.castShadow=shadow;m.receiveShadow=true;m.frustumCulled=false;near.add(m);crowds.push(m);return m};
 const plants=[];                                              // grass and bushes, cleared away where you lay a floor
 const targets=[], still_=new THREE.Matrix4();                   // trees and boulders you can hit
@@ -168,14 +205,14 @@ const LEAFY=touch?.36:.72;                                      // fewer leaves 
  for(let f=0;f<17;f++){const old=f<10,g=old?frond(3.5,1.05+.3*(f%3),1.75+.55*(f%2),17):frond(2.9,1.9+.2*(f%2),.45,15,.85);parts.push([g,old?['#48702f','#56803a','#3f652b','#7d9440'][f%4]:['#6f9a3e','#5c8a38'][f%2],at(x,6.72,0,0,f*(old?.628:.9)+(old?0:.3),0)])}
  for(let f=0;f<3;f++)parts.push([frond(1.9,.1,2.1,20,.42),'#8a6a3c',at(x,6.6,0,0,f*2.2+.4,0)]);
  for(let i=0;i<4;i++)parts.push([blob(.15,0,0),'#6a4a28',at(x+Math.cos(i*1.6)*.2,6.55,Math.sin(i*1.6)*.2)]);
- const l=spots(46,2.1,14,9,150,5,(x,z)=>toVolcano(x,z)>.2);l.forEach(p=>solid.push(p.solid=[p.x,p.z,.32]));const ms=l.map(p=>at(p.x,p.y-.15,p.z,between(-.1,.1),rnd()*6.3,between(-.1,.1),between(.8,1.25)));hittable('palm',crowd(join(parts),sway('.0035'),ms),l,ms)}
+ const l=spots(46,2.1,14,9,150,5,(x,z)=>toVolcano(x,z)>.2);l.forEach(p=>solid.push(p.solid=[p.x,p.z,.32]));const ms=l.map(p=>at(p.x,p.y-.15,p.z,between(-.1,.1),rnd()*6.3,between(-.1,.1),between(.8,1.25)));hittable('palm',crowd(join(parts),sway('.0035',0,'rings'),ms),l,ms)}
 // broad trees and bushes
 {const t=fuse(crown([[0,4.75,0,1.75],[1.35,4.2,.35,1.25],[.35,4.1,1.4,1.2],[-1.2,4.15,.75,1.2],[-1.1,4.2,-.85,1.25],[.55,4.15,-1.35,1.2],[.45,5.7,.3,1.15],[-.6,5.5,-.35,1.1]],760*LEAFY,.62/Math.sqrt(LEAFY),.17/Math.sqrt(LEAFY),'#2c4d20','#79a349',1),join([[cyl(.16,.3,3),'#5d4a38',at(0,1.4,0)],[cyl(.08,.13,1.8),'#5d4a38',at(.5,2.9,0,0,0,-.7)]]));
- const l=spots(120,4.5,60,22,210,4,(x,z)=>toVolcano(x,z)>.13||Math.hypot(x-SX,z-SZ)>120);l.forEach(p=>solid.push(p.solid=[p.x,p.z,.45]));const ms=l.map(p=>at(p.x,p.y-.1,p.z,0,rnd()*6.3,0,between(.8,1.7),between(.8,1.6)));hittable('tree',crowd(t,sway('.002',1),ms),l,ms);
+ const l=spots(120,4.5,60,22,210,4,(x,z)=>toVolcano(x,z)>.13||Math.hypot(x-SX,z-SZ)>120);l.forEach(p=>solid.push(p.solid=[p.x,p.z,.45]));const ms=l.map(p=>at(p.x,p.y-.1,p.z,0,rnd()*6.3,0,between(.8,1.7),between(.8,1.6)));hittable('tree',crowd(t,sway('.002',1,'furrows'),ms),l,ms);
  const b=crown([[0,.4,0,.68],[.58,.3,.2,.46],[-.5,.28,-.3,.44],[-.1,.25,.55,.38]],210*LEAFY,.34,.085,'#31551f','#85ad4c',2);
  const bl=spots(130,3,60,12,200,2.4),bm=bl.map(p=>at(p.x,p.y-.05,p.z,0,rnd()*6.3,0,between(.6,1.6),between(.5,1.3)));plants.push({l:bl,ms:bm,m:crowd(b,sway('.01',1),bm),wide:.6})}
 // boulders
-{const l=spots(34,-.5,9,7,140,3);const s=l.map(p=>{const r=between(.4,1.7);solid.push(p.solid=[p.x,p.z,r*.95]);return at(p.x,p.y+r*.15,p.z,rnd()*3,rnd()*6,rnd()*3,r,r*.75,r)});hittable('rock',crowd(join([[blob(1,1,.28),'#4a4648']]),plain,s),l,s)}
+{const l=spots(34,-.5,9,7,140,3);const s=l.map(p=>{const r=between(.4,1.7);solid.push(p.solid=[p.x,p.z,r*.95]);return at(p.x,p.y+r*.15,p.z,rnd()*3,rnd()*6,rnd()*3,r,r*.75,r)});hittable('rock',crowd(boulderG('#5a5557'),stoneMat,s),l,s)}
 // green grass
 {const parts=[];for(let i=0;i<6;i++){const g=new THREE.BufferGeometry(),h=.28+.09*(i%3),a=i*1.1,w=.022,l=.12;g.setAttribute('position',new THREE.Float32BufferAttribute([-w,0,0,w,0,0,l,h,0],3));parts.push([g,i%2?'#6f9a38':'#4d7a2c',at(Math.cos(a)*.07,0,Math.sin(a)*.07,0,a,0)])}
  const l=spots(touch?2500:8000,3.0,30,2,62,0),ms=l.map(p=>at(p.x,p.y-.02,p.z,0,rnd()*6.3,0,between(.7,1.7)));plants.push({l,ms,m:crowd(join(parts),sway('.5'),ms,false)})}
@@ -599,7 +636,7 @@ let cayRocks;const CAY={x:-190,z:-122,r:17},onCay=()=>Math.hypot(G.x-CAY.x,G.z-C
 const caySpot=(a,d)=>{const x=CAY.x+Math.cos(a)*d,z=CAY.z+Math.sin(a)*d/1.25;return{x,z,y:ground(x,z)}};
 LOOK.seagrape=soft([...Array.from({length:9},(_,i)=>egg(Math.cos(i*2.4)*.035,.03+.02*(i%4),Math.sin(i*2.4)*.035,.024,.024,.024,i%2?'#7d3f66':'#92507a')),egg(.06,.09,0,.05,.004,.045,'#6f9a46',0,.3)]);
 {const bush=crown([[0,.55,0,.8],[.8,.42,.2,.6],[-.7,.4,-.3,.6],[-.1,.4,.75,.55]],170*LEAFY,.42,.2,'#3a5a2a','#93a958',5),B=[[.4,5],[1.7,7.5],[2.9,4],[4.1,8],[5.3,6.5]].map(q=>caySpot(...q));crowd(bush,sway('.008',1),B.map((p,i)=>at(p.x,p.y-.05,p.z,0,i*1.9,0,1.1+.35*chance(i,40))));
- B.forEach(p=>solid.push([p.x,p.z,.7]));const rocks=[[.1,12],[1.1,13],[2.3,12.5],[3.5,13.5],[4.7,13],[5.7,10.5],[2.6,9]].map(q=>caySpot(...q));cayRocks=crowd(join([[blob(1,1,.28),'#5a5552']]),plain,rocks.map((p,i)=>at(p.x,p.y+.1,p.z,i,i*2,i*3,.6+.5*chance(i,41),.5+.3*chance(i,42),.6+.4*chance(i,43))));rocks.forEach(p=>solid.push([p.x,p.z,.8]));
+ B.forEach(p=>solid.push([p.x,p.z,.7]));const rocks=[[.1,12],[1.1,13],[2.3,12.5],[3.5,13.5],[4.7,13],[5.7,10.5],[2.6,9]].map(q=>caySpot(...q));cayRocks=crowd(boulderG('#625d5a'),stoneMat,rocks.map((p,i)=>at(p.x,p.y+.1,p.z,i,i*2,i*3,.6+.5*chance(i,41),.5+.3*chance(i,42),.6+.4*chance(i,43))));rocks.forEach(p=>solid.push([p.x,p.z,.8]));
  for(let i=0;i<7;i++){const b=B[i%5],a=i*2.2,x=b.x+Math.cos(a)*1.5,z=b.z+Math.sin(a)*1.5,m=new THREE.Mesh(LOOK.seagrape,plain),y=ground(x,z);m.position.set(x,y,z);m.scale.setScalar(1.6);m.castShadow=true;near.add(m);things.push({type:'thing',k:'seagrape',m,x,y,z,hx:x,hz:z,i:things.length})}}
 // brown noddies, the birds that fishers in the Grenadines trust to find fish
 const noddySit=soft([egg(0,.12,0,.055,.06,.12,'#4a3a30'),egg(0,.19,.09,.035,.036,.042,'#5a483c'),egg(0,.215,.095,.028,.018,.034,'#c9c0b4'),...bone([0,.185,.125],[0,.175,.195],.008,.002,'#1d1a1a'),egg(0,.12,-.16,.03,.012,.1,'#3a2d26'),...both(q=>[egg(q*.05,.13,-.02,.014,.045,.12,'#3f3129'),egg(q*.03,.195,.115,.006,.006,.006,'#111'),...bone([q*.02,.07,0],[q*.02,0,.01],.006,.006,'#2a2220')])]),

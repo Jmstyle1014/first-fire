@@ -30,6 +30,7 @@
 - Small island (`CAY`) added to the height map after all placement code, so old saves keep their layout. Sea grapes grow there and three stone brown noddies sit on the rocks. Freed noddies circle by day over the place where big fish feed (`shoalAt`, a new place each day). Mahi mahi and blackfin tuna only bite in deep water, best under the birds.
 - Fireflies: three old mossy logs in the grass (`glades`) with stone beetles. A warm wrap wakes them; by day they hide under the bark, by night they fly. With a lantern or burning torch you can `Answer the flashes`: count, then flash the same number back, three times (`TALK`, mode `talk`). Then fireflies follow you until dawn (`G.glow`): a light that needs no hand and draws ballyhoo when fishing, but gives no warmth. All lights are one set of glowing dots (`flyPts`). A log hides if you build on it.
 - Whistling frogs: four dasheen patches (`patches`), each with a stone frog on the tallest leaf. A warm wrap wakes it. Once one is awake, every night a singer whistles from a new hidden place (`singerSpot`). `whistle()` plays in the left or right ear and louder when close; rings show where it is, so it also works without sound. Running nearby makes it go quiet for 5 seconds. Finding it heals a little, once a night. Awake frogs eat insects, so each dasheen leaf picked gives two. Dasheen raw hurts; roast it, then mix with roast crab and boiled water for callaloo soup.
+- Bumpy surfaces (`BUMP`, `relief()`): small pictures drawn by code when the game loads tell the light which way each spot leans, so sand, grass, boulders and bark look rough while the shapes stay simple. Boulders have their own paint (`stoneMat`) with moss on top; bark is found by colour (brown = trunk, green = leaf). Ground bumps fade with distance. Nothing moved, so old saves fit.
 - Web version: github.com repository `first-fire`, with a Full screen button, home-screen icon and offline play (`sw.js`, `manifest.webmanifest`).
 - Diving: walk into deep water to swim. Look down + forward dives; look up, hold Space (B on a controller) or let go to rise. About 38 seconds of breath, double after a sea moss drink. Running out costs health but never ends the game.
 - Sea finds: sea moss (roast to gel; drink, longer-lasting wraps), sea lettuce (eat, fish broth), sargassum (burn to soda ash; soap), conch shell (horn that calls Iola). Reef life: robin, jacks, ballyhoo, parrotfish, lionfish, urchins (sting, never harmed), a hawksbill turtle.
@@ -51,6 +52,7 @@
   4. DONE: dugout canoe, a small island, brown noddies and two open-sea fish.
 - DONE: fireflies and headlight beetles.
 - DONE: whistling frogs and dasheen (callaloo).
+- DONE: first visual upgrade, bumpy ground, rock and bark. Later, one at a time: richer colours, soft dark corners, wet shine, glowing leaves.
 - Next in chapter 1, wildlife still to add: termite nests.
 - Chapter 2 mountain: real cloud-topped look, parrot, look-alike poisonous plants.
 - The boat arrives: who is on it, and what do they know about the ash? (next chapter)
