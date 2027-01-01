@@ -116,18 +116,18 @@ BUMP.patch=(()=>{const f=v=>v-Math.floor(v),hs=(a,b)=>{let x=f(a*.1031),y=f(b*.1
 // sand and grass share one picture: red and green for the sand, blue and see-through for the grass
 {const a=BUMP.sand.value.image.data,b=BUMP.turf.value.image.data,D=new Uint8Array(a.length);for(let i=0;i<a.length;i+=4){D[i]=a[i];D[i+1]=a[i+1];D[i+2]=b[i];D[i+3]=b[i+1]}const t=new THREE.DataTexture(D,TEX,TEX),q=BUMP.sand.value;for(const k of['wrapS','wrapT','magFilter','minFilter','generateMipmaps','anisotropy'])t[k]=q[k];t.needsUpdate=true;BUMP.floor={value:t}}
 const LEAN='vec3 lean=vec3(0.);vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);',TILT='normal=normalize((viewMatrix*vec4(normalize(wN+lean),0.)).xyz);';
-// a boulder with rounded edges: points that touch share one direction
-const boulderG=col=>{const g=join([[blob(1,2,.28),col]]),p=g.attributes.position,n=g.attributes.normal,M=new Map(),key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(3)).join();for(let i=0;i<p.count;i++){const k=key(i),v=M.get(k)||new V3();v.x+=n.getX(i);v.y+=n.getY(i);v.z+=n.getZ(i);M.set(k,v)}for(let i=0;i<p.count;i++){const v=M.get(key(i)),l=v.length()||1,q=.72;n.setXYZ(i,v.x/l*q+n.getX(i)*(1-q),v.y/l*q+n.getY(i)*(1-q),v.z/l*q+n.getZ(i)*(1-q))}
- const c=g.attributes.color,k=C(col);for(let i=0;i<c.count;i++)c.setXYZ(i,k.r,k.g,k.b);return g};
 // rock: the bump picture is laid on from three sides and blended
-const stoneMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});stoneMat.onBeforeCompile=s=>{s.uniforms.bp=BUMP.rock;s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+const rockMat=(size,deep)=>{const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.customProgramCacheKey=()=>'rock'+size+deep;m.onBeforeCompile=s=>{s.uniforms.bp=BUMP.rock;s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  {vec4 q=vec4(position,1.);
  #ifdef USE_INSTANCING
  q=instanceMatrix*q;
  #endif
- vW=(modelMatrix*q).xyz;}`);s.fragmentShader='varying vec3 vW;uniform sampler2D bp;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',LEAN+`vec3 w3=pow(abs(wN),vec3(4.));w3/=w3.x+w3.y+w3.z;vec3 tx=texture2D(bp,vW.zy*.62).xyz,ty=texture2D(bp,vW.xz*.62).xyz,tz=texture2D(bp,vW.xy*.62).xyz;
- vec2 ax=tx.xy*2.-1.,ay=ty.xy*2.-1.,az=tz.xy*2.-1.;lean=(vec3(0.,ax.y,ax.x)*w3.x+vec3(ay.x,0.,ay.y)*w3.y+vec3(az.xy,0.)*w3.z)*1.25;float hi_=dot(vec3(tx.z,ty.z,tz.z),w3);
- diffuseColor.rgb*=.55+1.35*hi_;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.135,.06),smoothstep(.62,.95,wN.y+hi_*.5-.22)*.5);`+TILT)};
+ vW=(modelMatrix*q).xyz;}`);s.fragmentShader='varying vec3 vW;uniform sampler2D bp;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',LEAN+`vec3 w3=pow(abs(wN),vec3(4.));w3/=w3.x+w3.y+w3.z;vec3 tx=texture2D(bp,vW.zy*${size}).xyz,ty=texture2D(bp,vW.xz*${size}).xyz,tz=texture2D(bp,vW.xy*${size}).xyz;
+ vec2 ax=tx.xy*2.-1.,ay=ty.xy*2.-1.,az=tz.xy*2.-1.;lean=(vec3(0.,ax.y,ax.x)*w3.x+vec3(ay.x,0.,ay.y)*w3.y+vec3(az.xy,0.)*w3.z)*${deep};float hi_=dot(vec3(tx.z,ty.z,tz.z),w3);
+ diffuseColor.rgb*=.55+1.35*hi_;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.135,.06),smoothstep(.62,.95,wN.y+hi_*.5-.22)*.5);`+TILT)};return m},stoneMat=rockMat('.62','1.25');
+// the tower has its stone skin laid on in Blender, so close up it needs only one look at the picture instead of three
+const columnMat=new THREE.MeshLambertMaterial({vertexColors:true});columnMat.onBeforeCompile=s=>{s.uniforms.bp=BUMP.rock;s.vertexShader='varying vec2 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=uv*4.;');s.fragmentShader='varying vec2 vT;uniform sampler2D bp;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',LEAN+`vec3 tx=texture2D(bp,vT).xyz;vec2 ax=tx.xy*2.-1.;
+ lean=(wN.y>.75?vec3(ax.x,0.,ax.y):vec3(wN.z*ax.x,ax.y,-wN.x*ax.x))*.95;diffuseColor.rgb*=.55+1.35*tx.z;`+TILT)};
 // ---------- the beach itself ----------
 let landG;
 {const g=landG=new THREE.PlaneGeometry(HALF*2,HALF*2,N-1,N-1).rotateX(-Math.PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H[i]/100);g.computeVertexNormals();
@@ -180,7 +180,6 @@ const sway=(k,round,bark)=>{const m=new THREE.MeshLambertMaterial({vertexColors:
 const crowds=[];const crowd=(geo,mat,list,shadow=true)=>{const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((e,i)=>m.setMatrixAt(i,e));m.castShadow=shadow;m.receiveShadow=true;m.frustumCulled=false;near.add(m);crowds.push(m);return m};
 const plants=[];                                              // grass and bushes, cleared away where you lay a floor
 const targets=[], still_=new THREE.Matrix4();                   // trees and boulders you can hit
-const hittable=(kind,mesh,l,ms)=>l.forEach((p,i)=>targets.push({type:'target',kind,mesh,i,j:i,m:ms[i],...p,hp:HITS[kind],fall:0,id:targets.length}));
 const solid=[];                                               // round things you cannot walk through: [x, z, radius]
 const toVolcano=(x,z)=>{const a=Math.atan2(-(x-SX),-(z-SZ));let d=a-VOLCANO;d=Math.atan2(Math.sin(d),Math.cos(d));return Math.abs(d)};
 // pick random spots that fit a height range
@@ -208,8 +207,9 @@ const wood=(kind,shapes,mat,l,ms,pick)=>{const own=l.map(pick),made=shapes.map((
 {const l=spots(120,4.5,60,22,210,4,(x,z)=>toVolcano(x,z)>.13||Math.hypot(x-SX,z-SZ)>120);l.forEach(p=>solid.push(p.solid=[p.x,p.z,.45]));const ms=l.map(p=>at(p.x,p.y-.1,p.z,0,rnd()*6.3,0,between(.8,1.7),between(.8,1.6)));// every third tree is a breadfruit tree: you can tell by its big fingered leaves
  wood('tree',['bread','broad','tall'],treeMat('.002','furrows'),l,ms,(p,i)=>i%3===0?0:chance(i,60)>.42?1:2);
  const bl=spots(130,3,60,12,200,2.4),bm=bl.map(p=>at(p.x,p.y-.05,p.z,0,rnd()*6.3,0,between(.6,1.6),between(.5,1.3)));['bush','bush2','fern'].forEach((k,s)=>{const mine=bl.map((_,i)=>i).filter(i=>(chance(i,65)<.36?2:i%2)===s),ms=mine.map(i=>bm[i]);plants.push({l:mine.map(i=>bl[i]),ms,m:green(k,s>1?'.05':'.01',ms),wide:.6})})}
-// boulders
-{const l=spots(34,-.5,9,7,140,3);const s=l.map(p=>{const r=between(.4,1.7);solid.push(p.solid=[p.x,p.z,r*.95]);return at(p.x,p.y+r*.15,p.z,rnd()*3,rnd()*6,rnd()*3,r,r*.75,r)});hittable('rock',crowd(boulderG('#5a5557'),stoneMat,s),l,s)}
+// boulders: three shapes from Blender (rocks.js, from art/rocks.py), standing the right way up
+const rockG=k=>treeG(k,ROCKS[k]),rocky=(ms,each)=>{const own=ms.map((_,i)=>i%3),made=[0,1,2].map(s=>crowd(rockG('rock'+(s+1)),stoneMat,ms.filter((_,i)=>own[i]===s))),n=[0,0,0];ms.forEach((_,i)=>{const m=made[own[i]],j=n[own[i]]++,v=.86+.3*chance(i,67);m.setColorAt(j,new THREE.Color(v*(1+.06*(i%2)),v,v*(1-.05*(i%2))));each?.(m,i,j)});return made};
+{const l=spots(34,-.5,9,7,140,3);const s=l.map(p=>{const r=between(.4,1.7);solid.push(p.solid=[p.x,p.z,r*.95]);const yaw=(rnd(),rnd()*6.28);rnd();return at(p.x,p.y+.02,p.z,0,yaw,0,r,r*(.8+.3*chance(l.indexOf(p),66)),r)});rocky(s,(m,i,j)=>targets.push({type:'target',kind:'rock',mesh:m,i,j,m:s[i],...l[i],hp:HITS.rock,fall:0,id:targets.length}))}
 // green grass: bent blades, dark at the roots and bright at the tips, so a field looks deep
 const tuft=(n,tall,far_)=>{const P=[],N=[],K=[],c=['#1d3512','#56832f','#a9c25c'].map(C);for(let i=0;i<n;i++){const a=i*2.4,h=tall*(.62+.38*((i*5%n)/n)),b=.03+.05*(i%3),x=Math.cos(a)*b,z=Math.sin(a)*b,t=a+.9*(i%2),l=h*(.22+.2*(i%3)),w=.017,sx=-Math.sin(t)*w,sz=Math.cos(t)*w,dx=Math.cos(t)*l,dz=Math.sin(t)*l;
   const v=(f,q,k)=>{P.push(x+dx*f*f+sx*q,h*f,z+dz*f*f+sz*q);N.push(dx*.5,1,dz*.5);const m=c[k];K.push(m.r,m.g,m.b)};if(far_){v(0,-1.3,0);v(0,1.3,0);v(1,0,2);continue}v(0,-1,0);v(0,1,0);v(.55,.8,1);v(0,-1,0);v(.55,.8,1);v(.55,-.8,1);v(.55,-.8,1);v(.55,.8,1);v(1,0,2)}
@@ -391,10 +391,8 @@ const crabWalk=dt=>{for(const t of things)if(t.k==='crab'&&t.m.visible){const dx
 // the spring: fresh water coming out of the rocks
 const spring=(()=>{const l=spots(1,4.6,24,42,95,0,(x,z)=>{for(let i=0;i<8;i++)if(solid.some(p=>Math.hypot(p[0]-x-Math.cos(i)*1.5,p[1]-z-Math.sin(i)*1.5)<p[2]+.6))return false;return true}),p=l[0]||{x:SX+40,z:SZ+40,y:ground(SX+40,SZ+40)};
  let up=0,hi=-99;for(let a=0;a<6.28;a+=.2){const h=ground(p.x+Math.sin(a)*3,p.z+Math.cos(a)*3);if(h>hi){hi=h;up=a}}
- const ux=Math.sin(up),uz=Math.cos(up),y=ground(p.x,p.z)+.12,R_=[];for(let i=0;i<13;i++){const a=i*.483,b=.95+.2*(i%3);R_.push([blob(.36+.1*(i%4),1,.22),i%3?'#4b4a49':'#53603f',at(Math.sin(a)*b*1.15,-.05,Math.cos(a)*b*1.15,i,i*2,i)])}
- for(let i=0;i<7;i++)R_.push([blob(.75-.05*i,1,.22),i%2?'#474645':'#56643f',at(ux*(1.5+.1*i)+Math.cos(up)*(i%2?.7:-.7)*(1-i*.06),.25+i*.24,uz*(1.5+.1*i)-Math.sin(up)*(i%2?.7:-.7)*(1-i*.06),i,i*3,i)]);
- for(let i=0;i<16;i++){const a=i*.9,g=new THREE.PlaneGeometry(.12,.8).translate(0,.4,0);R_.push([g,i%2?'#4f8038':'#6d9a42',at(Math.sin(a)*1.75,-.1,Math.cos(a)*1.75,.6*Math.cos(a),a,.4)])}
- const g=new THREE.Mesh(join(R_),plain);g.position.set(p.x,y,p.z);g.castShadow=g.receiveShadow=true;near.add(g);
+ const ux=Math.sin(up),uz=Math.cos(up),y=ground(p.x,p.z)+.12;const g=new THREE.Mesh(rockG('spring'),stoneMat);g.position.set(p.x,y,p.z);g.rotation.y=up;g.castShadow=g.receiveShadow=true;near.add(g);
+ green('fern','.05',[[1.45,1.5,.9],[-1.5,1.35,.8],[-1.62,.3,.55],[1.6,-.35,.6]].map(([a,b,k],i)=>{const x=p.x+Math.cos(up)*a+ux*b,z=p.z-Math.sin(up)*a+uz*b;return at(x,ground(x,z)-.03,z,0,i*2,0,k)}));
  const wet=(geo,flow)=>{const m=new THREE.Mesh(geo,new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,uniforms:U,vertexShader:'varying vec2 u;varying vec3 w;void main(){u=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
   fragmentShader:NOISE+`varying vec2 u;varying vec3 w;uniform float time,night;uniform vec3 top,low;void main(){${flow?'float n=ns(vec2(u.x*9.,u.y*3.+time*3.4))*.6+ns(vec2(u.x*22.,u.y*6.+time*5.))*.4;float a=smoothstep(.0,.25,u.x)*smoothstep(1.,.75,u.x);vec3 c=mix(top*.8,vec3(.9),n*.8)*mix(1.,.2,night);gl_FragColor=vec4(c,a*(.45+n*.5));':'float n=ns(w.xz*5.+time*.6)*.5+ns(w.xz*11.-time)*.5;float d=length(u-.5);vec3 c=mix(vec3(.05,.2,.2),top,.35+.35*n)*mix(1.,.3,night);c+=smoothstep(.72,.9,n)*.25*(1.-night);gl_FragColor=vec4(c,.88);'}${OUT}}`}));near.add(m);return m};
  const pool=wet(new THREE.CircleGeometry(1.15,22).rotateX(-1.571),false);pool.position.set(p.x,y+.08,p.z);const fall=wet(new THREE.PlaneGeometry(.5,1.35),true);fall.position.set(p.x+ux*.86,y+.7,p.z+uz*.86);fall.rotation.y=up;
@@ -405,20 +403,19 @@ const TOWER=(()=>{const x=110,z=165,y=ground(x,z)+15,d=Math.hypot(SX-x,SZ-z),ux=
 const inTop=(x,z)=>Math.hypot(x-TOWER.x,z-TOWER.z)<7;
 for(const t of targets)if(Math.hypot(t.x-TOWER.x,t.z-TOWER.z)<14){t.m=new THREE.Matrix4().makeScale(0,0,0);t.solid[2]=t.r0=-9;t.x=9999;t.mesh.setMatrixAt(t.j,t.m)}
 for(const P of plants)P.l.forEach((p,i)=>{if(Math.hypot(p.x-TOWER.x,p.z-TOWER.z)<9.5){P.ms[i]=new THREE.Matrix4().makeScale(0,0,0);P.m.setMatrixAt(i,P.ms[i])}});
-const thrown=new THREE.Group(),beacon=makeBeacon();function makeBeacon(){const T=TOWER,q=.92,cols=[],h_=n=>{const v=Math.sin(n*127.1+31.7)*43758.5;return v-Math.floor(v)};let n=0;
- for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const a=(i+(j&1)*.5)*1.732*q,b=j*1.5*q,d=Math.hypot(a,b);if(d>7.9)continue;n++;const face=(a*T.ux+b*T.uz)/(d||1)>.86,top=d<6.4||face?-h_(n)*.05:-1.2-h_(n)*6.5*(d-6)/1.4,len=19+top;
-  cols.push([cyl(q*.985,q*.985,len),['#5c5653','#4e4a49','#6a625c','#575050'][n%4],at(T.x+a,T.y+top-len/2,T.z+b)])}
- for(let i=0;i<16;i++){const a=i*.41+.5,p=T.on(Math.cos(a)*(9.1+h_(i)),Math.sin(a)*(9.1+h_(i)));if(Math.abs(Math.sin(a))<.42&&Math.cos(a)>0)continue;cols.push([cyl(.5+.3*h_(i),.55,1.6),'#5c5653',at(p[0],ground(...p)+.1,p[1],1.3+h_(i)*.5,i,0)])}
- const add=(parts,g=near)=>{const m=new THREE.Mesh(join(parts),plain);m.castShadow=m.receiveShadow=true;g.add(m);return m};add(cols);
+const thrown=new THREE.Group(),beacon=makeBeacon();function makeBeacon(){const T=TOWER,h_=n=>{const v=Math.sin(n*127.1+31.7)*43758.5;return v-Math.floor(v)},turn=Math.atan2(-T.uz,T.ux),rock_=(k,g,mat=stoneMat)=>{const m=new THREE.Mesh(rockG(k),mat);m.castShadow=m.receiveShadow=true;g.add(m);return m};
+ const body=rock_('tower',near,columnMat);body.position.set(T.x,T.y,T.z);body.rotation.y=turn;
+ // ferns where a column broke off and rain can stay, and fallen pieces around the foot
+ green('fern','.05',ROCKS.tower.ledges.filter((_,i)=>i%2===0).map(([a,y,b],i)=>{const[x,z]=T.on(a,b);return at(x,T.y+y-.02,z,0,i*2,0,.8+.4*h_(i))}));
+ const fell=[];for(let i=0;i<16;i++){const a=i*.41+.5,p=T.on(Math.cos(a)*(9.3+h_(i)),Math.sin(a)*(9.3+h_(i)));if(Math.abs(Math.sin(a))<.42&&Math.cos(a)>0)continue;fell.push(at(p[0],ground(...p)-.12,p[1],0,i*1.3,(h_(i+40)-.5)*.5,.75+.45*h_(i)))}crowd(rockG('piece'),stoneMat,fell);
+ const add=(parts,g=near)=>{const m=new THREE.Mesh(join(parts),plain);m.castShadow=m.receiveShadow=true;g.add(m);return m};
  // the ruin on top: broken walls, a bent mast and the desk with the recorder
  const st=new THREE.Group();st.position.set(T.x,T.y,T.z);st.rotation.y=Math.atan2(T.ux,T.uz);near.add(st);
- const b_=(w,h,d,c,...p)=>[new THREE.BoxGeometry(w,h,d),c,at(...p)],R=[];for(const[px,hh,w]of[[-2.6,1.9,1.5],[-1.2,1.2,1.3],[.2,2.3,1.5],[1.7,1.6,1.5],[2.8,.7,.9]])R.push(b_(w,hh,.32,'#9a9189',px,hh/2,-5.5));for(const[pz,hh]of[[-4.7,1.7],[-3.6,.9]])R.push(b_(.32,hh,1.2,'#8d857e',-3.3,hh/2,pz));for(const[pz,hh]of[[-4.7,.8]])R.push(b_(.32,hh,1.2,'#8d857e',3.2,hh/2,pz));
- R.push([cyl(.05,.08,4.2),'#7d5a48',at(2.6,2,-4.7,0,0,-.12)],[cyl(.03,.05,1.8),'#7d5a48',at(3.4,4.5,-4.7,0,0,-1.0)],b_(1.7,.14,.8,'#8f8781',0,.86,-3.2),b_(.22,.8,.6,'#7d766f',-.6,.4,-3.2),b_(.22,.8,.6,'#7d766f',.6,.4,-3.2));
- for(let i=0;i<9;i++)R.push([blob(.16+.1*(i%3),1,.25),'#8f8781',at(Math.sin(i*2.1)*3.2,.05,-4.3+Math.cos(i*1.7)*.8,i,i,i)]);add(R,st);
+ const b_=(w,h,d,c,...p)=>[new THREE.BoxGeometry(w,h,d),c,at(...p)];rock_('ruin',st);rock_('mast',st,plain);
  const drum=add([[new THREE.CylinderGeometry(.24,.24,.8,20).rotateZ(Math.PI/2),'#2a2422'],[new THREE.CylinderGeometry(.27,.27,.05,20).rotateZ(Math.PI/2),'#b98a3a',at(.42,0,0)],[new THREE.CylinderGeometry(.27,.27,.05,20).rotateZ(Math.PI/2),'#b98a3a',at(-.42,0,0)],...[-.25,-.1,.05,.2].map(v=>[new THREE.TorusGeometry(.242,.004,4,24).rotateY(Math.PI/2),'#e9e0d2',at(v,0,0)])],st);drum.position.set(0,1.24,-3.2);
  add([b_(.06,.34,.06,'#b98a3a',-.52,1.08,-3.2),b_(.06,.34,.06,'#b98a3a',.52,1.08,-3.2),[cyl(.012,.012,.5),'#d9b26a',at(.1,1.38,-2.98,1.0)],b_(.1,.5,.1,'#7d5a48',.1,1.16,-2.75)],st);
  // the signal fire
- const F=new THREE.Group();F.position.set(T.fire[0],T.y,T.fire[1]);near.add(F);add(Array.from({length:12},(_,i)=>[blob(.2,1,.25),'#575259',at(Math.cos(i*.524)*.95,.08,Math.sin(i*.524)*.95,i,i)]),F);
+ const F=new THREE.Group();F.position.set(T.fire[0],T.y,T.fire[1]);near.add(F);rock_('ring',F);
  const wood=add(Array.from({length:7},(_,i)=>[cyl(.09,.11,1.7),i%2?'#6d4a30':'#80593a',at(Math.cos(i*.9)*.36,.62,-Math.sin(i*.9)*.36,0,i*.9,.55)]),F),fl=makeFlame(1.9);fl.position.y=.35;F.add(fl);const light=new THREE.PointLight('#ff9440',0,34,1.3);light.position.set(0,2,0);F.add(light);
  // rope and hook on the cliff
  const f0=T.on(8.32,0),len=T.y-T.fy+.3;add([[cyl(.028,.028,len),'#c9a063',at(f0[0],T.fy+len/2,f0[1])],...Array.from({length:Math.floor(len/1.1)},(_,i)=>[blob(.06,1,0),'#a98048',at(f0[0],T.fy+.7+i*1.1,f0[1])]),...[-.18,0,.18].map(o=>{const p=T.on(7.9,o);return[cyl(.03,.03,.7),'#9a7048',at(p[0],T.y+.06,p[1],1.2,T.yaw+o*2,0)]})],thrown);near.add(thrown);
@@ -657,13 +654,13 @@ let cayRocks;const CAY={x:-190,z:-122,r:17},onCay=()=>Math.hypot(G.x-CAY.x,G.z-C
 const caySpot=(a,d)=>{const x=CAY.x+Math.cos(a)*d,z=CAY.z+Math.sin(a)*d/1.25;return{x,z,y:ground(x,z)}};
 LOOK.seagrape=soft([...Array.from({length:9},(_,i)=>egg(Math.cos(i*2.4)*.035,.03+.02*(i%4),Math.sin(i*2.4)*.035,.024,.024,.024,i%2?'#7d3f66':'#92507a')),egg(.06,.09,0,.05,.004,.045,'#6f9a46',0,.3)]);
 {const B=[[.4,5],[1.7,7.5],[2.9,4],[4.1,8],[5.3,6.5]].map(q=>caySpot(...q));green('grape','.008',B.map((p,i)=>at(p.x,p.y-.05,p.z,0,i*1.9,0,1.1+.35*chance(i,40))));
- B.forEach(p=>solid.push([p.x,p.z,.7]));const rocks=[[.1,12],[1.1,13],[2.3,12.5],[3.5,13.5],[4.7,13],[5.7,10.5],[2.6,9]].map(q=>caySpot(...q));cayRocks=crowd(boulderG('#625d5a'),stoneMat,rocks.map((p,i)=>at(p.x,p.y+.1,p.z,i,i*2,i*3,.6+.5*chance(i,41),.5+.3*chance(i,42),.6+.4*chance(i,43))));rocks.forEach(p=>solid.push([p.x,p.z,.8]));
+ B.forEach(p=>solid.push([p.x,p.z,.7]));const rocks=[[.1,12],[1.1,13],[2.3,12.5],[3.5,13.5],[4.7,13],[5.7,10.5],[2.6,9]].map(q=>caySpot(...q));cayRocks=rocky(rocks.map((p,i)=>at(p.x,p.y-.04,p.z,0,i*2,0,.75+.4*chance(i,41),.7+.4*chance(i,42),.75+.35*chance(i,43))));rocks.forEach(p=>solid.push([p.x,p.z,.8]));
  for(let i=0;i<7;i++){const b=B[i%5],a=i*2.2,x=b.x+Math.cos(a)*1.5,z=b.z+Math.sin(a)*1.5,m=new THREE.Mesh(LOOK.seagrape,plain),y=ground(x,z);m.position.set(x,y,z);m.scale.setScalar(1.6);m.castShadow=true;near.add(m);things.push({type:'thing',k:'seagrape',m,x,y,z,hx:x,hz:z,i:things.length})}}
 // brown noddies, the birds that fishers in the Grenadines trust to find fish
 const noddySit=soft([egg(0,.12,0,.055,.06,.12,'#4a3a30'),egg(0,.19,.09,.035,.036,.042,'#5a483c'),egg(0,.215,.095,.028,.018,.034,'#c9c0b4'),...bone([0,.185,.125],[0,.175,.195],.008,.002,'#1d1a1a'),egg(0,.12,-.16,.03,.012,.1,'#3a2d26'),...both(q=>[egg(q*.05,.13,-.02,.014,.045,.12,'#3f3129'),egg(q*.03,.195,.115,.006,.006,.006,'#111'),...bone([q*.02,.07,0],[q*.02,0,.01],.006,.006,'#2a2220')])]),
  noddyFly=soft([egg(0,0,0,.045,.045,.15,'#4a3a30'),egg(0,.015,.14,.032,.032,.042,'#5a483c'),egg(0,.035,.145,.026,.016,.034,'#c9c0b4'),...bone([0,.01,.175],[0,0,.245],.007,.002,'#1d1a1a'),egg(0,0,-.2,.035,.01,.1,'#3a2d26')]),
  wingG=q=>soft([[(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.06,q*.22,.02,.07,0,0,-.07, q*.22,.02,.07,q*.2,.01,-.06,0,0,-.07, q*.22,.02,.07,q*.5,0,-.08,q*.2,.01,-.06],3));g.computeVertexNormals();return g})(),'#40322a']]);
-const boatMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),noddies=[[2.6,9],[.1,12],[4.7,13]].map((q,id)=>{const p=caySpot(...q),g=new THREE.Group(),sit=new THREE.Mesh(noddySit,ashMat),fly=new THREE.Group(),ray=new THREE.Raycaster(new V3(p.x,p.y+6,p.z),new V3(0,-1,0)),y=(ray.intersectObject(cayRocks)[0]?.point.y??p.y+.6)-.01;fly.add(new THREE.Mesh(noddyFly,plain));const w=both(s=>{const m=new THREE.Mesh(wingG(s),boatMat);m.userData.q=s;return[m]});fly.add(...w);g.add(sit,fly);sit.scale.setScalar(2.2);fly.scale.setScalar(2.4);fly.visible=false;near.add(g);sit.castShadow=true;return{id,g,sit,fly,w,home:[p.x,y,p.z],x:p.x,z:p.z,p:[p.x,y,p.z]}});
+const boatMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),noddies=[[2.6,9],[.1,12],[4.7,13]].map((q,id)=>{const p=caySpot(...q),g=new THREE.Group(),sit=new THREE.Mesh(noddySit,ashMat),fly=new THREE.Group(),ray=new THREE.Raycaster(new V3(p.x,p.y+6,p.z),new V3(0,-1,0)),y=(ray.intersectObjects(cayRocks)[0]?.point.y??p.y+.6)-.01;fly.add(new THREE.Mesh(noddyFly,plain));const w=both(s=>{const m=new THREE.Mesh(wingG(s),boatMat);m.userData.q=s;return[m]});fly.add(...w);g.add(sit,fly);sit.scale.setScalar(2.2);fly.scale.setScalar(2.4);fly.visible=false;near.add(g);sit.castShadow=true;return{id,g,sit,fly,w,home:[p.x,y,p.z],x:p.x,z:p.z,p:[p.x,y,p.z]}});
 const flies=n=>G.noddies.includes(n.id);
 // every day the big fish gather in a different place
 const shoalAt=()=>{for(let i=0;i<60;i++){const a=2.6+chance(G.day*7+i,50)*1.9,r=130+chance(G.day*7+i,51)*95,x=SX+Math.cos(a)*r,z=SZ+Math.sin(a)*r;if(Math.abs(x)<255&&Math.abs(z)<255&&ground(x,z)<-9.5&&Math.hypot(x-CAY.x,z-CAY.z)>55)return[x,z]}return[-150,-190]};

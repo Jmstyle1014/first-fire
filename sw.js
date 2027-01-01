@@ -1,7 +1,7 @@
 // Lets the game open without internet after the first visit.
 // It always asks the internet for the newest files first, and only uses its saved copy when there is no connection.
 const CACHE = 'first-fire';
-const FILES = ['./', 'index.html', 'three.min.js', 'world.js', 'trees.js', 'plants.js', 'huts.js', 'ideas.js', 'craft.js', 'woman.js', 'man.js', 'iola.js', 'josiah.js', 'odile.js', 'game.js', 'party.js', 'peerjs.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const FILES = ['./', 'index.html', 'three.min.js', 'world.js', 'trees.js', 'plants.js', 'rocks.js', 'huts.js', 'ideas.js', 'craft.js', 'woman.js', 'man.js', 'iola.js', 'josiah.js', 'odile.js', 'game.js', 'party.js', 'peerjs.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
